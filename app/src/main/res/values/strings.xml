@@ -177,6 +177,10 @@
     <string name="reminder_sheet_title">¿A qué hora te aviso?</string>
     <string name="reminder_sheet_body">Una vez al día, con lo que caduca hoy y mañana.</string>
     <string name="reminder_hour">%02d:00</string>
+    <string name="reminder_off">Avisos desactivados</string>
+    <string name="reminder_off_title">Los avisos están desactivados</string>
+    <string name="reminder_off_body">Tu móvil no deja a la app avisarte, así que no sabrás qué caduca hoy y mañana.</string>
+    <string name="reminder_enable">Activar avisos</string>
 
     <!-- Detail -->
     <string name="detail_expiry">Caducidad</string>

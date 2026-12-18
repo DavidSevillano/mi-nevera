@@ -34,7 +34,7 @@
 - ✅ **Review before saving:** every product in one list. Only the dates the app is not sure about are highlighted in amber.
 - 🚦 **Clear at a glance:** a sentence at the top says whether anything expires this week, and every product shows how long it has left ("Quedan 5 días", "Quedan 5 meses") in traffic-light colours: red to eat now, amber this week, green for later. Filters for fridge, freezer and pantry.
 - 🗄️ **The right place on its own:** frozen food goes to the freezer, jams, preserves, drinks and sweets to the pantry, the rest to the fridge, from the product's Open Food Facts categories.
-- 🔔 **Daily reminder:** one notification a day, at the time you choose, listing what expires today and tomorrow.
+- 🔔 **Daily reminder:** one notification a day, at the time you choose, listing what expires today and tomorrow. If the phone blocks notifications, the bell turns red and crossed out and takes you to turn them back on.
 - 📊 **Food saved this month:** every product marked as eaten before its date counts as saved; thrown away ones count too.
 - 🚫 **No camera? No problem:** if the permission is denied, products can still be added by hand.
 - 🌙 **Dark mode:** the app follows the phone. With dark mode on, every screen turns dark and keeps the traffic-light colours easy to read.
@@ -95,7 +95,7 @@ com.burixer85.minevera
 
 ## 🧪 Tests
 
-193 unit and UI tests run on the JVM, no emulator needed:
+197 unit and UI tests run on the JVM, no emulator needed:
 
 ```bash
 ./gradlew testDebugUnitTest
