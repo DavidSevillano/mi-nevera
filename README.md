@@ -40,6 +40,7 @@
 - 🚫 **No camera? No problem:** if the permission is denied, products can still be added by hand.
 - 🌙 **Dark mode:** the app follows the phone. With dark mode on, every screen turns dark and keeps the traffic-light colours easy to read.
 - 📱 **Home-screen widget:** what expires first and how long it has left, in the same traffic-light colours, without opening the app.
+- 🛒 **Shopping list:** jot down what is running out, or tap **Añadir a la lista de la compra** on a product. Tick things off at the shop; when you save what you scanned, it comes off the list by itself.
 
 ---
 
@@ -97,7 +98,7 @@ com.burixer85.minevera
 
 ## 🧪 Tests
 
-227 unit and UI tests run on the JVM, no emulator needed:
+245 unit and UI tests run on the JVM, no emulator needed:
 
 ```bash
 ./gradlew testDebugUnitTest

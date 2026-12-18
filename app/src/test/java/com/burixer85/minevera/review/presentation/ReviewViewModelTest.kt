@@ -9,6 +9,7 @@ import com.burixer85.minevera.scan.domain.ScannedItem
 import com.burixer85.minevera.scan.domain.ShoppingSessionStore
 import com.burixer85.minevera.scan.domain.SessionFile
 import com.burixer85.minevera.testing.FakeFoodRepository
+import com.burixer85.minevera.testing.FakeShoppingListRepository
 import com.burixer85.minevera.testing.MainDispatcherRule
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -46,7 +47,9 @@ class ReviewViewModelTest {
         location = StorageLocation.FRIDGE, quantity = quantity,
     )
 
-    private fun viewModel() = ReviewViewModel(store, repo, holder, saveClock)
+    private val shoppingList = FakeShoppingListRepository()
+
+    private fun viewModel() = ReviewViewModel(store, repo, shoppingList, holder, saveClock)
 
     @Test
     fun `a picture chosen in review goes with the product`() {
@@ -126,6 +129,21 @@ class ReviewViewModelTest {
         assertEquals(6, summary.count)
         assertEquals(Duration.ofSeconds(100), summary.duration)
         assertEquals("Pollo", summary.firstExpiring!!.name)
+    }
+
+    @Test
+    fun `what was bought is taken off the shopping list`() = runTest {
+        shoppingList.add("Leche")
+        shoppingList.add("Pan")
+        store.add(scanned("Leche", LocalDate.of(2026, 12, 28)))
+        val vm = viewModel()
+
+        vm.effects.test {
+            vm.onSave()
+            awaitItem()
+        }
+
+        assertEquals(listOf("Pan"), shoppingList.items.value.map { it.name })
     }
 
     @Test

@@ -1,6 +1,10 @@
 package com.burixer85.minevera.navigation
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -10,6 +14,8 @@ import com.burixer85.minevera.home.presentation.HomeRoute as HomeScreenRoute
 import com.burixer85.minevera.reminders.presentation.ReminderBell
 import com.burixer85.minevera.review.presentation.ReviewRoute as ReviewScreenRoute
 import com.burixer85.minevera.scan.presentation.ScanRoute as ScanScreenRoute
+import com.burixer85.minevera.shopping.presentation.ShoppingListButton
+import com.burixer85.minevera.shopping.presentation.ShoppingListRoute as ShoppingListScreenRoute
 import java.time.Clock
 
 @Composable
@@ -20,7 +26,11 @@ fun AppNavHost(clock: Clock) {
             HomeScreenRoute(
                 onOpenItem = { navController.navigate(DetailRoute(it)) },
                 onScan = { navController.navigate(ScanRoute) },
-                headerActions = { ReminderBell() },
+                headerActions = {
+                    ShoppingListButton(onClick = { navController.navigate(ShoppingListRoute) })
+                    Spacer(Modifier.size(8.dp))
+                    ReminderBell()
+                },
             )
         }
         composable<DetailRoute> {
@@ -40,6 +50,9 @@ fun AppNavHost(clock: Clock) {
                     navController.navigate(DoneRoute) { popUpTo(HomeRoute) }
                 },
             )
+        }
+        composable<ShoppingListRoute> {
+            ShoppingListScreenRoute(onBack = { navController.popBackStack() })
         }
         composable<DoneRoute> {
             DoneScreenRoute(

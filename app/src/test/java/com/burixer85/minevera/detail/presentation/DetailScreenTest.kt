@@ -37,18 +37,41 @@ class DetailScreenTest {
         onConsume: (Int, ConsumptionOutcome) -> Unit = { _, _ -> },
         onChangeImage: () -> Unit = {},
         onSplit: (Int, LocalDate) -> Unit = { _, _ -> },
+        onShoppingList: Boolean = false,
+        onAddToShoppingList: () -> Unit = {},
     ) =
         compose.setContent {
             MiNeveraTheme {
                 DetailScreen(
-                    state = DetailUiState(original = item(quantity), draft = item(quantity), consumeCount = quantity),
+                    state = DetailUiState(
+                        original = item(quantity), draft = item(quantity), consumeCount = quantity, onShoppingList = onShoppingList,
+                    ),
                     today = LocalDate.of(2026, 12, 18),
                     onBack = {}, onNameChange = {}, onDateChange = {}, onLocationChange = {},
                     onQuantityChange = {}, onConsumeCountChange = {}, onSave = {},
                     onConsume = onConsume, onDelete = {}, onChangeImage = onChangeImage, onSplit = onSplit,
+                    onAddToShoppingList = onAddToShoppingList,
                 )
             }
         }
+
+    @Test
+    fun `the product can be put on the shopping list`() {
+        var added = 0
+        show(quantity = 1, onAddToShoppingList = { added++ })
+
+        compose.onNodeWithText("Añadir a la lista de la compra").performScrollTo().performClick()
+
+        assertEquals(1, added)
+    }
+
+    @Test
+    fun `a product already on the list says so`() {
+        show(quantity = 1, onShoppingList = true)
+
+        compose.onNodeWithText("En tu lista de la compra").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Añadir a la lista de la compra").assertDoesNotExist()
+    }
 
     @Test
     fun `screen shows unit selector only when quantity greater than one`() {

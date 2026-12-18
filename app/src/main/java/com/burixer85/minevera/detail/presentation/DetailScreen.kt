@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AddShoppingCart
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.EditCalendar
 import androidx.compose.material3.AlertDialog
@@ -84,6 +86,7 @@ fun DetailRoute(onClose: () -> Unit, clock: Clock, viewModel: DetailViewModel = 
         onConsume = viewModel::consume,
         onDelete = viewModel::delete,
         onSplit = viewModel::split,
+        onAddToShoppingList = viewModel::addToShoppingList,
         onChangeImage = { changingImage = true },
     )
     val item = state.draft
@@ -116,6 +119,7 @@ fun DetailScreen(
     onDelete: () -> Unit,
     onChangeImage: () -> Unit,
     onSplit: (Int, LocalDate) -> Unit,
+    onAddToShoppingList: () -> Unit,
 ) {
     val item = state.draft ?: return
     var pickingDate by remember { mutableStateOf(false) }
@@ -253,6 +257,19 @@ fun DetailScreen(
                     color = AppColors.Ink60,
                     modifier = Modifier.padding(top = 12.dp),
                 )
+                if (state.onShoppingList) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 16.dp, start = 12.dp)) {
+                        Icon(Icons.Rounded.Check, contentDescription = null, tint = AppColors.Ok, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text(stringResource(R.string.detail_on_shopping_list), style = AppType.Body14.bold(), color = AppColors.Ok)
+                    }
+                } else {
+                    TextButton(onClick = onAddToShoppingList, modifier = Modifier.padding(top = 8.dp)) {
+                        Icon(Icons.Rounded.AddShoppingCart, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text(stringResource(R.string.detail_add_to_shopping_list), style = AppType.Body14.bold(), color = AppColors.Accent)
+                    }
+                }
             }
         }
     }

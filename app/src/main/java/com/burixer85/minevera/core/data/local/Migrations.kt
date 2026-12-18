@@ -19,3 +19,14 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         )
     }
 }
+
+/** Version 3 adds the shopping list. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `shopping_list` (`key` TEXT NOT NULL, `name` TEXT NOT NULL, `barcode` TEXT, " +
+                "`emoji` TEXT NOT NULL, `imageUrl` TEXT, `checked` INTEGER NOT NULL, `addedAt` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`key`))",
+        )
+    }
+}

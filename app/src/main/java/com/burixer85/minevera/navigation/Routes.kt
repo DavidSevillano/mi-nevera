@@ -11,3 +11,5 @@ import kotlinx.serialization.Serializable
 @Serializable data object ReviewRoute
 
 @Serializable data object DoneRoute
+
+@Serializable data object ShoppingListRoute

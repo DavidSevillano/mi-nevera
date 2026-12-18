@@ -184,6 +184,15 @@
     <string name="reminder_sheet_title">¿A qué hora te aviso?</string>
     <string name="reminder_sheet_body">Una vez al día, con lo que caduca hoy y mañana.</string>
     <string name="reminder_hour">%02d:00</string>
+    <string name="shopping_title">Lista de la compra</string>
+    <string name="shopping_button">Lista de la compra</string>
+    <string name="shopping_add_hint">Añadir algo para comprar</string>
+    <string name="shopping_add">Añadir a la lista</string>
+    <string name="shopping_empty_title">No tienes nada apuntado</string>
+    <string name="shopping_empty_body">Apunta lo que se acaba y táchalo al comprarlo. Cuando guardas lo que has escaneado, se quita solo de la lista.</string>
+    <string name="shopping_clear_checked">Quitar los tachados (%1$d)</string>
+    <string name="detail_add_to_shopping_list">Añadir a la lista de la compra</string>
+    <string name="detail_on_shopping_list">En tu lista de la compra</string>
     <string name="widget_label">Lo que caduca antes</string>
     <string name="widget_description">Lo primero que caduca de tu nevera, con lo que le queda.</string>
     <string name="reminder_off">Avisos desactivados</string>

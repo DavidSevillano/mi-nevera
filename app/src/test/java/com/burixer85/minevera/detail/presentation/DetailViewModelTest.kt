@@ -7,6 +7,7 @@ import com.burixer85.minevera.core.domain.model.DateSource
 import com.burixer85.minevera.core.domain.model.MonthlyStats
 import com.burixer85.minevera.core.domain.model.StorageLocation
 import com.burixer85.minevera.testing.FakeFoodRepository
+import com.burixer85.minevera.testing.FakeShoppingListRepository
 import com.burixer85.minevera.testing.MainDispatcherRule
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -28,9 +29,23 @@ class DetailViewModelTest {
     private val today = LocalDate.of(2026, 12, 18)
     private val repo = FakeFoodRepository(clock)
 
-    private fun viewModel(id: Long) = DetailViewModel(SavedStateHandle(mapOf("id" to id)), repo)
+    private val shoppingList = FakeShoppingListRepository()
+
+    private fun viewModel(id: Long) = DetailViewModel(SavedStateHandle(mapOf("id" to id)), repo, shoppingList)
 
     private suspend fun DetailViewModel.loaded() = state.first { it.draft != null }
+
+    @Test
+    fun `the product can be put on the shopping list`() = runTest {
+        val item = repo.add("Yogur", today.plusDays(3))
+        val viewModel = viewModel(item.id)
+        viewModel.loaded()
+
+        viewModel.addToShoppingList()
+
+        assertEquals(listOf("Yogur"), shoppingList.items.value.map { it.name })
+        assertTrue(viewModel.state.first { it.onShoppingList }.onShoppingList)
+    }
 
     @Test
     fun `save persists edited name, date and location`() = runTest {

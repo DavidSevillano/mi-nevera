@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.burixer85.minevera.core.data.local.AppDatabase
 import com.burixer85.minevera.core.data.local.MIGRATION_1_2
+import com.burixer85.minevera.core.data.local.MIGRATION_2_3
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -28,9 +29,11 @@ class MigrationTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val name = "migration-test.db"
 
-    private fun createVersion1(fill: SQLiteDatabase.() -> Unit) {
+    private fun createVersion1(fill: SQLiteDatabase.() -> Unit) = createVersion(1, fill)
+
+    private fun createVersion(version: Int, fill: SQLiteDatabase.() -> Unit) {
         val schema = Json.parseToJsonElement(
-            File("schemas/com.burixer85.minevera.core.data.local.AppDatabase/1.json").readText(),
+            File("schemas/com.burixer85.minevera.core.data.local.AppDatabase/$version.json").readText(),
         ).jsonObject.getValue("database").jsonObject
         val file = context.getDatabasePath(name).apply { parentFile?.mkdirs(); delete() }
         SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
@@ -41,7 +44,7 @@ class MigrationTest {
                 statements.forEach { db.execSQL(it.jsonPrimitive.content.replace("\${TABLE_NAME}", table)) }
             }
             schema.getValue("setupQueries").jsonArray.forEach { db.execSQL(it.jsonPrimitive.content) }
-            db.version = 1
+            db.version = version
             db.fill()
         }
     }
@@ -61,13 +64,32 @@ class MigrationTest {
         }
 
         val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .allowMainThreadQueries()
             .build()
         val known = db.knownProductDao().observeAll().first()
         assertEquals(listOf("Panettone chocolate", "Queso de cabra"), known.map { it.name })
         assertEquals(2, known.first().timesAdded)
         assertEquals(4, db.foodItemDao().observeAll().first().size)
+        db.close()
+    }
+
+    @Test
+    fun `version 2 keeps the fridge and starts an empty shopping list`() = runTest {
+        createVersion(2) {
+            execSQL(
+                "INSERT INTO food_items (barcode, name, brand, imageUrl, packageSize, emoji, expiryDate, dateSource, " +
+                    "location, quantity, addedAt) VALUES (NULL, 'Queso', NULL, NULL, NULL, '🧀', '2027-01-02', " +
+                    "'MANUAL', 'FRIDGE', 1, 1000)",
+            )
+        }
+
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .allowMainThreadQueries()
+            .build()
+        assertEquals(listOf("Queso"), db.foodItemDao().observeAll().first().map { it.name })
+        assertEquals(0, db.shoppingListDao().observeAll().first().size)
         db.close()
     }
 }

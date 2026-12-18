@@ -10,6 +10,7 @@ import com.burixer85.minevera.review.domain.SaveSummary
 import com.burixer85.minevera.scan.domain.Confidence
 import com.burixer85.minevera.scan.domain.ScannedItem
 import com.burixer85.minevera.scan.domain.ShoppingSessionStore
+import com.burixer85.minevera.shopping.domain.ShoppingListRepository
 import com.burixer85.minevera.scan.domain.toNewFoodItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -30,6 +31,7 @@ import javax.inject.Inject
 class ReviewViewModel @Inject constructor(
     private val store: ShoppingSessionStore,
     private val repo: FoodRepository,
+    private val shoppingList: ShoppingListRepository,
     private val lastSave: LastSaveHolder,
     private val clock: Clock,
 ) : ViewModel() {
@@ -61,7 +63,9 @@ class ReviewViewModel @Inject constructor(
         val items = store.items.value.map { it.copy(name = it.name.trim()) }
         saving.value = true
         viewModelScope.launch {
-            repo.saveShopping(items.map(ScannedItem::toNewFoodItem))
+            val saved = items.map(ScannedItem::toNewFoodItem)
+            repo.saveShopping(saved)
+            shoppingList.removeBought(saved)
             val now = clock.instant()
             lastSave.summary = SaveSummary(
                 count = items.sumOf { it.quantity },

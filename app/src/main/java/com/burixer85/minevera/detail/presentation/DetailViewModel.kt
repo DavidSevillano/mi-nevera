@@ -8,6 +8,7 @@ import com.burixer85.minevera.core.domain.model.DateSource
 import com.burixer85.minevera.core.domain.model.FoodItem
 import com.burixer85.minevera.core.domain.model.StorageLocation
 import com.burixer85.minevera.core.domain.repository.FoodRepository
+import com.burixer85.minevera.shopping.domain.ShoppingListRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -27,6 +28,8 @@ data class DetailUiState(
     /** How many units the Gastado / Tirado buttons take out; defaults to all of them. */
     val consumeCount: Int = 1,
     val notFound: Boolean = false,
+    /** The product is on the shopping list already. */
+    val onShoppingList: Boolean = false,
 ) {
     val hasChanges: Boolean get() = draft != null && draft != original
 }
@@ -35,6 +38,7 @@ data class DetailUiState(
 class DetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repo: FoodRepository,
+    private val shoppingList: ShoppingListRepository,
 ) : ViewModel() {
 
     /** Key of [com.burixer85.minevera.navigation.DetailRoute.id]. */
@@ -54,7 +58,17 @@ class DetailViewModel @Inject constructor(
             } else {
                 DetailUiState(original = item, draft = item, consumeCount = item.quantity)
             }
+            if (item == null) return@launch
+            shoppingList.observe().collect { list ->
+                val onList = list.any { (item.barcode != null && it.barcode == item.barcode) || it.name.equals(item.name.trim(), ignoreCase = true) }
+                _state.update { it.copy(onShoppingList = onList) }
+            }
         }
+    }
+
+    fun addToShoppingList() {
+        val item = _state.value.original ?: return
+        viewModelScope.launch { shoppingList.add(item.name, item.barcode, item.emoji, item.imageUrl) }
     }
 
     fun onNameChange(name: String) = editDraft { it.copy(name = name) }
