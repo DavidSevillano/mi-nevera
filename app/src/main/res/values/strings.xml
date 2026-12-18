@@ -235,4 +235,6 @@
     <string name="voice_not_understood_title">No te he entendido</string>
     <string name="voice_not_understood_body">Prueba con frases como:\n«añade 4 yogures, caducan el 12 de diciembre»\n«quita un yogur de la nevera»\n«he tirado la leche»</string>
     <string name="voice_try_again">Probar otra vez</string>
+    <string name="voice_drop">Quitar %1$s</string>
+    <string name="voice_missing">No encuentro: %1$s</string>
 </resources>

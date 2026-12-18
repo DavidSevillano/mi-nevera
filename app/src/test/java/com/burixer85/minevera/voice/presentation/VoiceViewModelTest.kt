@@ -33,7 +33,7 @@ class VoiceViewModelTest {
     fun `an add is shown first and saved when confirmed`() = runTest {
         viewModel.onHeard(listOf("añade 4 yogures fecha 12-12-2027"))
 
-        val add = plan() as VoicePlan.Add
+        val add = (plan() as VoicePlan.Add).items.single()
         assertEquals("Yogures", add.name)
         assertEquals(4, add.quantity)
         assertEquals(LocalDate.of(2027, 12, 12), add.expiry)
@@ -57,7 +57,7 @@ class VoiceViewModelTest {
 
         viewModel.onHeard(listOf("añade dos yogures caducan mañana"))
 
-        val add = plan() as VoicePlan.Add
+        val add = (plan() as VoicePlan.Add).items.single()
         assertEquals("Yogur natural", add.name)
         assertEquals("file:///yogur.jpg", add.imageUrl)
         assertEquals("🥛", add.emoji)
@@ -66,15 +66,64 @@ class VoiceViewModelTest {
     @Test
     fun `an add with no date waits for one`() = runTest {
         viewModel.onHeard(listOf("añade pan"))
-        assertNull((plan() as VoicePlan.Add).expiry)
+        assertNull((plan() as VoicePlan.Add).items.single().expiry)
 
         viewModel.confirm()
         assertTrue(repo.items.value.isEmpty())
 
-        viewModel.onDateChange(today.plusDays(3))
+        viewModel.onDateChange(0, today.plusDays(3))
         viewModel.confirm()
 
         assertEquals(today.plusDays(3), repo.items.first { it.isNotEmpty() }.single().expiryDate)
+    }
+
+    @Test
+    fun `several products are added in one go`() = runTest {
+        viewModel.onHeard(listOf("añade leche y dos yogures caducan mañana"))
+
+        assertEquals(listOf("Leche", "Yogures"), (plan() as VoicePlan.Add).items.map { it.name })
+
+        viewModel.confirm()
+
+        assertEquals(
+            listOf("Leche" to 1, "Yogures" to 2),
+            repo.items.first { it.size == 2 }.map { it.name to it.quantity },
+        )
+    }
+
+    @Test
+    fun `a product can be dropped before saving`() = runTest {
+        viewModel.onHeard(listOf("añade leche y pan caducan mañana"))
+        plan()
+
+        viewModel.onRemoveItem(0)
+        viewModel.confirm()
+
+        assertEquals(listOf("Pan"), repo.items.first { it.isNotEmpty() }.map { it.name })
+    }
+
+    @Test
+    fun `saving waits until every product has a date`() = runTest {
+        viewModel.onHeard(listOf("añade leche que caduca mañana y pan"))
+        plan()
+
+        viewModel.confirm()
+        assertTrue(repo.items.value.isEmpty())
+
+        viewModel.onDateChange(1, today.plusDays(2))
+        viewModel.confirm()
+        assertEquals(2, repo.items.first { it.isNotEmpty() }.size)
+    }
+
+    @Test
+    fun `taking out several things says which were not found`() = runTest {
+        repo.add("Leche", today)
+
+        viewModel.onHeard(listOf("quita la leche y un yogur"))
+
+        val remove = plan() as VoicePlan.Remove
+        assertEquals(listOf("Leche"), remove.takes.map { it.item.name })
+        assertEquals(listOf("yogur"), remove.missing)
     }
 
     @Test

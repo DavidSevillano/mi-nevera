@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -48,6 +50,7 @@ import com.burixer85.minevera.core.presentation.component.LocationChips
 import com.burixer85.minevera.core.presentation.component.PrimaryButton
 import com.burixer85.minevera.core.presentation.component.ProductThumb
 import com.burixer85.minevera.core.presentation.component.QuantityStepper
+import com.burixer85.minevera.home.presentation.component.locationLabel
 import com.burixer85.minevera.core.presentation.component.card
 import com.burixer85.minevera.core.presentation.theme.AppColors
 import com.burixer85.minevera.core.presentation.theme.AppType
@@ -84,13 +87,16 @@ fun VoiceButton(viewModel: VoiceViewModel = hiltViewModel()) {
         VoiceSheet(
             plan = it,
             today = viewModel.today,
-            onNameChange = viewModel::onNameChange,
-            onQuantityChange = viewModel::onQuantityChange,
-            onDateChange = viewModel::onDateChange,
-            onLocationChange = viewModel::onLocationChange,
-            onOutcomeChange = viewModel::onOutcomeChange,
-            onConfirm = viewModel::confirm,
-            onTryAgain = { viewModel.dismiss(); listen() },
+            actions = VoiceSheetActions(
+                onNameChange = viewModel::onNameChange,
+                onQuantityChange = viewModel::onQuantityChange,
+                onDateChange = viewModel::onDateChange,
+                onLocationChange = viewModel::onLocationChange,
+                onRemoveItem = viewModel::onRemoveItem,
+                onOutcomeChange = viewModel::onOutcomeChange,
+                onConfirm = viewModel::confirm,
+                onTryAgain = { viewModel.dismiss(); listen() },
+            ),
             onDismiss = viewModel::dismiss,
         )
     }
@@ -115,85 +121,86 @@ fun MicButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+/** What the voice sheet can ask for; the [Int]s say which product of the sentence. */
+class VoiceSheetActions(
+    val onNameChange: (Int, String) -> Unit = { _, _ -> },
+    val onQuantityChange: (Int, Int) -> Unit = { _, _ -> },
+    val onDateChange: (Int, LocalDate) -> Unit = { _, _ -> },
+    val onLocationChange: (Int, StorageLocation) -> Unit = { _, _ -> },
+    val onRemoveItem: (Int) -> Unit = {},
+    val onOutcomeChange: (ConsumptionOutcome) -> Unit = {},
+    val onConfirm: () -> Unit = {},
+    val onTryAgain: () -> Unit = {},
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VoiceSheet(
-    plan: VoicePlan,
-    today: LocalDate,
-    onNameChange: (String) -> Unit,
-    onQuantityChange: (Int) -> Unit,
-    onDateChange: (LocalDate) -> Unit,
-    onLocationChange: (StorageLocation) -> Unit,
-    onOutcomeChange: (ConsumptionOutcome) -> Unit,
-    onConfirm: () -> Unit,
-    onTryAgain: () -> Unit,
-    onDismiss: () -> Unit,
-) {
+fun VoiceSheet(plan: VoicePlan, today: LocalDate, actions: VoiceSheetActions, onDismiss: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = AppColors.Surface,
     ) {
-        VoiceSheetContent(
-            plan, today, onNameChange, onQuantityChange, onDateChange, onLocationChange, onOutcomeChange,
-            onConfirm, onTryAgain,
-        )
+        VoiceSheetContent(plan, today, actions)
     }
 }
 
 /** What goes inside the voice sheet, apart from the sheet itself. */
 @Composable
-fun VoiceSheetContent(
-    plan: VoicePlan,
-    today: LocalDate,
-    onNameChange: (String) -> Unit,
-    onQuantityChange: (Int) -> Unit,
-    onDateChange: (LocalDate) -> Unit,
-    onLocationChange: (StorageLocation) -> Unit,
-    onOutcomeChange: (ConsumptionOutcome) -> Unit,
-    onConfirm: () -> Unit,
-    onTryAgain: () -> Unit,
-) {
+fun VoiceSheetContent(plan: VoicePlan, today: LocalDate, actions: VoiceSheetActions) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(stringResource(R.string.voice_heard, plan.heard), style = AppType.Body14, color = AppColors.Ink60)
         when (plan) {
-            is VoicePlan.Add -> AddContent(plan, today, onNameChange, onQuantityChange, onDateChange, onLocationChange, onConfirm)
-            is VoicePlan.Remove -> RemoveContent(plan, today, onOutcomeChange, onConfirm)
+            is VoicePlan.Add -> AddContent(plan, today, actions)
+            is VoicePlan.Remove -> RemoveContent(plan, today, actions)
             is VoicePlan.NotFound -> Problem(
                 stringResource(R.string.voice_not_found_title),
                 stringResource(R.string.voice_not_found_body, plan.name),
-                onTryAgain,
+                actions.onTryAgain,
             )
             is VoicePlan.NotUnderstood -> Problem(
                 stringResource(R.string.voice_not_understood_title),
                 stringResource(R.string.voice_not_understood_body),
-                onTryAgain,
+                actions.onTryAgain,
             )
         }
     }
 }
 
 @Composable
-private fun AddContent(
-    plan: VoicePlan.Add,
-    today: LocalDate,
-    onNameChange: (String) -> Unit,
-    onQuantityChange: (Int) -> Unit,
-    onDateChange: (LocalDate) -> Unit,
-    onLocationChange: (StorageLocation) -> Unit,
-    onConfirm: () -> Unit,
-) {
-    var pickingDate by remember { mutableStateOf(false) }
+private fun AddContent(plan: VoicePlan.Add, today: LocalDate, actions: VoiceSheetActions) {
+    var pickingDateFor by remember { mutableStateOf<Int?>(null) }
 
     Text(stringResource(R.string.voice_add_title), style = AppType.Title17)
+    if (plan.items.size == 1) {
+        OneProduct(plan.items.single(), actions, onPickDate = { pickingDateFor = 0 })
+    } else {
+        plan.items.forEachIndexed { index, item ->
+            ProductRow(item, onPickDate = { pickingDateFor = index }, onDrop = { actions.onRemoveItem(index) })
+        }
+    }
+    PrimaryButton(text = stringResource(R.string.voice_save), onClick = actions.onConfirm, enabled = plan.ready)
+
+    pickingDateFor?.let { index ->
+        ExpiryDatePickerDialog(
+            plan.items.getOrNull(index)?.expiry ?: today.plusDays(DEFAULT_DAYS),
+            onPick = { actions.onDateChange(index, it) },
+            onDismiss = { pickingDateFor = null },
+        )
+    }
+}
+
+/** A single product can be fully edited here. */
+@Composable
+private fun OneProduct(item: VoicePlan.AddItem, actions: VoiceSheetActions, onPickDate: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        ProductThumb(plan.emoji, plan.imageUrl)
+        ProductThumb(item.emoji, item.imageUrl)
         OutlinedTextField(
-            value = plan.name,
-            onValueChange = onNameChange,
+            value = item.name,
+            onValueChange = { actions.onNameChange(0, it) },
             singleLine = true,
             textStyle = AppType.Body14,
             shape = RoundedCornerShape(14.dp),
@@ -203,53 +210,65 @@ private fun AddContent(
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.manual_expiry), style = AppType.Body14, modifier = Modifier.weight(1f))
-        if (plan.expiry != null) {
-            DateChip(plan.expiry, onClick = { pickingDate = true })
-        } else {
-            Surface(
-                onClick = { pickingDate = true },
-                shape = RoundedCornerShape(12.dp),
-                color = AppColors.WarnBg,
-                border = BorderStroke(1.dp, AppColors.Warn.copy(alpha = 0.25f)),
-            ) {
-                Text(
-                    stringResource(R.string.voice_pick_date),
-                    style = AppType.Label12.bold(),
-                    color = AppColors.Warn,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                )
-            }
-        }
+        ExpiryChip(item.expiry, onPickDate)
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.detail_units), style = AppType.Body14, modifier = Modifier.weight(1f))
-        QuantityStepper(plan.quantity, onChange = onQuantityChange)
+        QuantityStepper(item.quantity, onChange = { actions.onQuantityChange(0, it) })
     }
-    LocationChips(plan.location, onSelect = onLocationChange)
-    PrimaryButton(
-        text = stringResource(R.string.voice_save),
-        onClick = onConfirm,
-        enabled = plan.expiry != null && plan.name.isNotBlank(),
-    )
+    LocationChips(item.location, onSelect = { actions.onLocationChange(0, it) })
+}
 
-    if (pickingDate) {
-        ExpiryDatePickerDialog(
-            plan.expiry ?: today.plusDays(DEFAULT_DAYS),
-            onPick = onDateChange,
-            onDismiss = { pickingDate = false },
-        )
+/** One of several products: its date can be chosen and it can be left out. */
+@Composable
+private fun ProductRow(item: VoicePlan.AddItem, onPickDate: () -> Unit, onDrop: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        ProductThumb(item.emoji, item.imageUrl, size = 44.dp)
+        Column(Modifier.weight(1f)) {
+            Text(item.name, style = AppType.Body14.bold())
+            Text(
+                "×${item.quantity} · ${stringResource(locationLabel(item.location))}",
+                style = AppType.Label12,
+                color = AppColors.Ink60,
+            )
+        }
+        ExpiryChip(item.expiry, onPickDate)
+        IconButton(onClick = onDrop, modifier = Modifier.size(32.dp)) {
+            Icon(
+                Icons.Rounded.Close,
+                contentDescription = stringResource(R.string.voice_drop, item.name),
+                tint = AppColors.Ink60,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExpiryChip(expiry: LocalDate?, onClick: () -> Unit) {
+    if (expiry != null) {
+        DateChip(expiry, onClick = onClick)
+    } else {
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(12.dp),
+            color = AppColors.WarnBg,
+            border = BorderStroke(1.dp, AppColors.Warn.copy(alpha = 0.25f)),
+        ) {
+            Text(
+                stringResource(R.string.voice_pick_date),
+                style = AppType.Label12.bold(),
+                color = AppColors.Warn,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            )
+        }
     }
 }
 
 private const val DEFAULT_DAYS = 7L
 
 @Composable
-private fun RemoveContent(
-    plan: VoicePlan.Remove,
-    today: LocalDate,
-    onOutcomeChange: (ConsumptionOutcome) -> Unit,
-    onConfirm: () -> Unit,
-) {
+private fun RemoveContent(plan: VoicePlan.Remove, today: LocalDate, actions: VoiceSheetActions) {
     Text(stringResource(R.string.voice_remove_title), style = AppType.Title17)
     plan.takes.forEach { take ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -265,11 +284,22 @@ private fun RemoveContent(
             Text("×${take.quantity}", style = AppType.Title17)
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutcomeChip(R.string.detail_eaten, plan.outcome == ConsumptionOutcome.EATEN) { onOutcomeChange(ConsumptionOutcome.EATEN) }
-        OutcomeChip(R.string.detail_thrown, plan.outcome == ConsumptionOutcome.THROWN) { onOutcomeChange(ConsumptionOutcome.THROWN) }
+    if (plan.missing.isNotEmpty()) {
+        Text(
+            stringResource(R.string.voice_missing, plan.missing.joinToString(", ")),
+            style = AppType.Body14,
+            color = AppColors.Warn,
+        )
     }
-    PrimaryButton(text = stringResource(R.string.voice_remove), onClick = onConfirm)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutcomeChip(R.string.detail_eaten, plan.outcome == ConsumptionOutcome.EATEN) {
+            actions.onOutcomeChange(ConsumptionOutcome.EATEN)
+        }
+        OutcomeChip(R.string.detail_thrown, plan.outcome == ConsumptionOutcome.THROWN) {
+            actions.onOutcomeChange(ConsumptionOutcome.THROWN)
+        }
+    }
+    PrimaryButton(text = stringResource(R.string.voice_remove), onClick = actions.onConfirm)
 }
 
 @Composable

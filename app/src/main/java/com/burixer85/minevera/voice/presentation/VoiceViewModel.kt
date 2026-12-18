@@ -13,7 +13,7 @@ import com.burixer85.minevera.scan.data.DEFAULT_PRODUCT_EMOJI
 import com.burixer85.minevera.shopping.domain.ShoppingListRepository
 import com.burixer85.minevera.voice.domain.VoiceCommand
 import com.burixer85.minevera.voice.domain.nameMatches
-import com.burixer85.minevera.voice.domain.parseVoiceCommand
+import com.burixer85.minevera.voice.domain.parseVoiceCommands
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,8 +30,7 @@ sealed interface VoicePlan {
     val heard: String
 
     /** [expiry] is null until one is chosen, when the sentence did not say it. */
-    data class Add(
-        override val heard: String,
+    data class AddItem(
         val name: String,
         val quantity: Int,
         val expiry: LocalDate?,
@@ -39,12 +38,21 @@ sealed interface VoicePlan {
         val emoji: String,
         val imageUrl: String?,
         val product: KnownProduct?,
-    ) : VoicePlan
+    )
+
+    data class Add(override val heard: String, val items: List<AddItem>) : VoicePlan {
+        val ready: Boolean get() = items.isNotEmpty() && items.all { it.expiry != null && it.name.isNotBlank() }
+    }
 
     data class Take(val item: FoodItem, val quantity: Int)
 
-    /** The units to take out, those that expire first before the rest. */
-    data class Remove(override val heard: String, val takes: List<Take>, val outcome: ConsumptionOutcome) : VoicePlan
+    /** The units to take out, those that expire first before the rest; [missing] were not found. */
+    data class Remove(
+        override val heard: String,
+        val takes: List<Take>,
+        val outcome: ConsumptionOutcome,
+        val missing: List<String> = emptyList(),
+    ) : VoicePlan
 
     data class NotFound(override val heard: String, val name: String) : VoicePlan
     data class NotUnderstood(override val heard: String) : VoicePlan
@@ -60,54 +68,75 @@ class VoiceViewModel @Inject constructor(
     private val _state = MutableStateFlow<VoicePlan?>(null)
     val state: StateFlow<VoicePlan?> = _state.asStateFlow()
 
+    val today: LocalDate get() = LocalDate.now(clock)
+
     /** [candidates] are the recogniser's guesses, best first; the first one that makes sense is used. */
     fun onHeard(candidates: List<String>) {
-        val today = LocalDate.now(clock)
-        val (heard, command) = candidates.asSequence()
-            .map { it to parseVoiceCommand(it, today) }
-            .firstOrNull { it.second != VoiceCommand.NotUnderstood }
-            ?: (candidates.firstOrNull().orEmpty() to VoiceCommand.NotUnderstood)
+        val today = today
+        val (heard, commands) = candidates.asSequence()
+            .map { it to parseVoiceCommands(it, today) }
+            .firstOrNull { (_, commands) -> VoiceCommand.NotUnderstood !in commands }
+            ?: (candidates.firstOrNull().orEmpty() to listOf(VoiceCommand.NotUnderstood))
         viewModelScope.launch {
-            _state.value = when (command) {
-                is VoiceCommand.Add -> planAdd(heard, command)
-                is VoiceCommand.Remove -> planRemove(heard, command)
-                VoiceCommand.NotUnderstood -> VoicePlan.NotUnderstood(heard)
+            val adds = commands.filterIsInstance<VoiceCommand.Add>()
+            val removes = commands.filterIsInstance<VoiceCommand.Remove>()
+            _state.value = when {
+                adds.isNotEmpty() -> planAdd(heard, adds)
+                removes.isNotEmpty() -> planRemove(heard, removes)
+                else -> VoicePlan.NotUnderstood(heard)
             }
         }
     }
 
-    private suspend fun planAdd(heard: String, command: VoiceCommand.Add): VoicePlan.Add {
-        val product = repo.observeKnownProducts().first().firstOrNull { nameMatches(command.name, it.name) }
+    private suspend fun planAdd(heard: String, commands: List<VoiceCommand.Add>): VoicePlan.Add {
+        val known = repo.observeKnownProducts().first()
         return VoicePlan.Add(
-            heard = heard,
-            name = product?.name ?: command.name,
-            quantity = command.quantity,
-            expiry = command.expiry,
-            location = command.location ?: product?.location ?: StorageLocation.FRIDGE,
-            emoji = product?.emoji ?: DEFAULT_PRODUCT_EMOJI,
-            imageUrl = product?.imageUrl,
-            product = product,
+            heard,
+            commands.map { command ->
+                val product = known.firstOrNull { nameMatches(command.name, it.name) }
+                VoicePlan.AddItem(
+                    name = product?.name ?: command.name,
+                    quantity = command.quantity,
+                    expiry = command.expiry,
+                    location = command.location ?: product?.location ?: StorageLocation.FRIDGE,
+                    emoji = product?.emoji ?: DEFAULT_PRODUCT_EMOJI,
+                    imageUrl = product?.imageUrl,
+                    product = product,
+                )
+            },
         )
     }
 
-    private suspend fun planRemove(heard: String, command: VoiceCommand.Remove): VoicePlan {
-        var left = command.quantity
-        val takes = repo.observeItems().first()
-            .filter { nameMatches(command.name, it.name) }
-            .sortedBy { it.expiryDate }
-            .mapNotNull { item ->
-                val taken = minOf(left, item.quantity)
-                left -= taken
-                if (taken > 0) VoicePlan.Take(item, taken) else null
+    private suspend fun planRemove(heard: String, commands: List<VoiceCommand.Remove>): VoicePlan {
+        val items = repo.observeItems().first().sortedBy { it.expiryDate }
+        val taken = mutableMapOf<Long, Int>()
+        val missing = mutableListOf<String>()
+        for (command in commands) {
+            var left = command.quantity
+            val matches = items.filter { nameMatches(command.name, it.name) && (taken[it.id] ?: 0) < it.quantity }
+            if (matches.isEmpty()) missing += command.name
+            for (item in matches) {
+                if (left == 0) break
+                val take = minOf(left, item.quantity - (taken[item.id] ?: 0))
+                taken[item.id] = (taken[item.id] ?: 0) + take
+                left -= take
             }
-        return if (takes.isEmpty()) VoicePlan.NotFound(heard, command.name)
-        else VoicePlan.Remove(heard, takes, command.outcome)
+        }
+        val takes = items.mapNotNull { item -> taken[item.id]?.let { VoicePlan.Take(item, it) } }
+        return if (takes.isEmpty()) VoicePlan.NotFound(heard, missing.joinToString(", "))
+        else VoicePlan.Remove(heard, takes, commands.first().outcome, missing)
     }
 
-    fun onNameChange(name: String) = editAdd { it.copy(name = name) }
-    fun onQuantityChange(quantity: Int) = editAdd { it.copy(quantity = quantity.coerceAtLeast(1)) }
-    fun onDateChange(date: LocalDate) = editAdd { it.copy(expiry = date) }
-    fun onLocationChange(location: StorageLocation) = editAdd { it.copy(location = location) }
+    fun onNameChange(index: Int, name: String) = editItem(index) { it.copy(name = name) }
+    fun onQuantityChange(index: Int, quantity: Int) = editItem(index) { it.copy(quantity = quantity.coerceAtLeast(1)) }
+    fun onDateChange(index: Int, date: LocalDate) = editItem(index) { it.copy(expiry = date) }
+    fun onLocationChange(index: Int, location: StorageLocation) = editItem(index) { it.copy(location = location) }
+
+    /** Drops a product from what is about to be added; with none left there is nothing to save. */
+    fun onRemoveItem(index: Int) = _state.update { plan ->
+        if (plan !is VoicePlan.Add) plan
+        else plan.copy(items = plan.items.filterIndexed { i, _ -> i != index }).takeIf { it.items.isNotEmpty() }
+    }
 
     fun onOutcomeChange(outcome: ConsumptionOutcome) =
         _state.update { if (it is VoicePlan.Remove) it.copy(outcome = outcome) else it }
@@ -115,24 +144,25 @@ class VoiceViewModel @Inject constructor(
     fun confirm() {
         when (val plan = _state.value) {
             is VoicePlan.Add -> {
-                val expiry = plan.expiry ?: return
-                if (plan.name.isBlank()) return
-                val item = NewFoodItem(
-                    barcode = plan.product?.barcode,
-                    name = plan.name.trim(),
-                    brand = plan.product?.brand,
-                    imageUrl = plan.imageUrl,
-                    packageSize = plan.product?.packageSize,
-                    emoji = plan.emoji,
-                    expiryDate = expiry,
-                    dateSource = DateSource.MANUAL,
-                    location = plan.location,
-                    quantity = plan.quantity,
-                )
+                if (!plan.ready) return
+                val items = plan.items.map {
+                    NewFoodItem(
+                        barcode = it.product?.barcode,
+                        name = it.name.trim(),
+                        brand = it.product?.brand,
+                        imageUrl = it.imageUrl,
+                        packageSize = it.product?.packageSize,
+                        emoji = it.emoji,
+                        expiryDate = it.expiry!!,
+                        dateSource = DateSource.MANUAL,
+                        location = it.location,
+                        quantity = it.quantity,
+                    )
+                }
                 _state.value = null
                 viewModelScope.launch {
-                    repo.saveShopping(listOf(item))
-                    shoppingList.removeBought(listOf(item))
+                    repo.saveShopping(items)
+                    shoppingList.removeBought(items)
                 }
             }
             is VoicePlan.Remove -> {
@@ -145,12 +175,12 @@ class VoiceViewModel @Inject constructor(
         }
     }
 
-    val today: LocalDate get() = LocalDate.now(clock)
-
     fun dismiss() {
         _state.value = null
     }
 
-    private fun editAdd(change: (VoicePlan.Add) -> VoicePlan.Add) =
-        _state.update { if (it is VoicePlan.Add) change(it) else it }
+    private fun editItem(index: Int, change: (VoicePlan.AddItem) -> VoicePlan.AddItem) = _state.update { plan ->
+        if (plan is VoicePlan.Add) plan.copy(items = plan.items.mapIndexed { i, item -> if (i == index) change(item) else item })
+        else plan
+    }
 }

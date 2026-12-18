@@ -2,9 +2,11 @@ package com.burixer85.minevera.voice.domain
 
 import com.burixer85.minevera.core.domain.model.ConsumptionOutcome
 import com.burixer85.minevera.core.domain.model.StorageLocation
+import java.time.DayOfWeek
 import java.time.DateTimeException
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
 /** What a spoken sentence asks for. */
@@ -16,13 +18,14 @@ sealed interface VoiceCommand {
 }
 
 /**
- * Reads sentences like "añade 4 yogures, caducan el 12 de diciembre de 2027" or "quita un yogur
- * de la nevera". Each part that is understood (what to do, the date, the place, how many) is
- * taken out of the sentence; what is left is the product's name.
+ * Reads sentences like "añade 4 yogures, caducan el 12 de diciembre de 2027", "añade leche y pan"
+ * or "quita un yogur de la nevera", one command per product. In each product's part of the
+ * sentence, what is understood (the date, the place, how many) is taken out and what is left is
+ * its name. A date or place said only once is for every product.
  */
-fun parseVoiceCommand(text: String, today: LocalDate): VoiceCommand {
+fun parseVoiceCommands(text: String, today: LocalDate): List<VoiceCommand> {
     var rest = text.lowercase(SPANISH)
-        .replace(Regex("[,;:!?¿¡\"]"), " ")
+        .replace(Regex("[;:!?¿¡\"]"), " ")
         .replace(Regex("\\.(?=\\s|$)"), " ")
         .replace(Regex("\\s+"), " ")
         .trim()
@@ -33,6 +36,34 @@ fun parseVoiceCommand(text: String, today: LocalDate): VoiceCommand {
 
     var thrown = intent == Intent.THROW
     THROWN_HINT.find(rest)?.let { rest = rest.cut(it.range); thrown = true }
+
+    val parts = rest.split(PRODUCT_SEPARATOR).map { readPart(it, today) }
+    val products = parts.filter { it.name.isNotEmpty() }
+    if (products.isEmpty() || parts.any { it.quantity !in 1..MAX_QUANTITY }) return listOf(VoiceCommand.NotUnderstood)
+
+    // A date or place said once, at the end, is for every product: "leche y pan, caducan mañana".
+    val sharedDate = parts.mapNotNull { it.expiry }.singleOrNull()?.takeIf { parts.last().expiry != null }
+    val sharedPlace = parts.mapNotNull { it.location }.singleOrNull()?.takeIf { parts.last().location != null }
+    return when {
+        intent == Intent.ADD || (intent == null && sharedDate != null) -> products.map { part ->
+            VoiceCommand.Add(
+                part.name.replaceFirstChar { it.titlecase(SPANISH) },
+                part.quantity,
+                part.expiry ?: sharedDate,
+                part.location ?: sharedPlace,
+            )
+        }
+        intent == Intent.REMOVE || intent == Intent.THROW -> products.map { part ->
+            VoiceCommand.Remove(part.name, part.quantity, if (thrown) ConsumptionOutcome.THROWN else ConsumptionOutcome.EATEN)
+        }
+        else -> listOf(VoiceCommand.NotUnderstood)
+    }
+}
+
+private class Part(val name: String, val quantity: Int, val expiry: LocalDate?, val location: StorageLocation?)
+
+private fun readPart(text: String, today: LocalDate): Part {
+    var rest = text.trim()
 
     var expiry: LocalDate? = null
     for (reader in DATE_READERS) {
@@ -53,16 +84,11 @@ fun parseVoiceCommand(text: String, today: LocalDate): VoiceCommand {
         rest = rest.substring(match.range.last + 1).trim()
     }
     val name = rest.replace(LEADING_ARTICLE, "").replace(TRAILING_LINKS, "").trim()
-
-    if (name.isEmpty() || quantity !in 1..MAX_QUANTITY) return VoiceCommand.NotUnderstood
-    return when {
-        intent == Intent.ADD || (intent == null && expiry != null) ->
-            VoiceCommand.Add(name.replaceFirstChar { it.titlecase(SPANISH) }, quantity, expiry, location)
-        intent == Intent.REMOVE || intent == Intent.THROW ->
-            VoiceCommand.Remove(name, quantity, if (thrown) ConsumptionOutcome.THROWN else ConsumptionOutcome.EATEN)
-        else -> VoiceCommand.NotUnderstood
-    }
+    return Part(name, quantity, expiry, location)
 }
+
+/** Products are listed with commas or "y": "leche, pan y huevos". */
+private val PRODUCT_SEPARATOR = Regex("\\s*,\\s*|\\s+y\\s+")
 
 private enum class Intent { ADD, REMOVE, THROW }
 
@@ -85,6 +111,12 @@ private val NUMBERS = mapOf(
 private val MONTHS = mapOf(
     "enero" to 1, "febrero" to 2, "marzo" to 3, "abril" to 4, "mayo" to 5, "junio" to 6, "julio" to 7,
     "agosto" to 8, "septiembre" to 9, "setiembre" to 9, "octubre" to 10, "noviembre" to 11, "diciembre" to 12,
+)
+
+private val WEEKDAYS = mapOf(
+    "lunes" to DayOfWeek.MONDAY, "martes" to DayOfWeek.TUESDAY, "miércoles" to DayOfWeek.WEDNESDAY,
+    "miercoles" to DayOfWeek.WEDNESDAY, "jueves" to DayOfWeek.THURSDAY, "viernes" to DayOfWeek.FRIDAY,
+    "sábado" to DayOfWeek.SATURDAY, "sabado" to DayOfWeek.SATURDAY, "domingo" to DayOfWeek.SUNDAY,
 )
 
 private val PLACES = mapOf(
@@ -150,14 +182,17 @@ private val DATE_READERS = listOf(
     DateReader(Regex("${START}pasado mañana$END")) { _, today -> today.plusDays(2) },
     DateReader(Regex("${START}mañana$END")) { _, today -> today.plusDays(1) },
     DateReader(Regex("${START}hoy$END")) { _, today -> today },
+    DateReader(Regex("$START(?:el )?(${alternatives(WEEKDAYS.keys)})$END")) { m, today ->
+        today.with(TemporalAdjusters.next(WEEKDAYS.getValue(m.groupValues[1])))
+    },
 )
 
 private val LOCATION = Regex("$START(?:en|a|al|de|del) (?:la |el )?(${alternatives(PLACES.keys)})$END")
 
 /** Words that only introduce the date: "que caducan el", "con fecha", "fecha de caducidad"... */
 private val DATE_WORDS = Regex(
-    "$START(?:(?:que )?(?:caducan|caduca|vencen|vence)|(?:con )?fecha(?: de caducidad)?|" +
-        "(?:con )?caducidad)(?: (?:el|en|a|para|del|de))?$END",
+    "$START(?:(?:que |de )?(?:caducan|caduca|vencen|vence)|(?:con )?fecha(?: de caducidad)?|" +
+        "(?:con )?caducidad)(?: (?:el|en|al|a|para|del|de))?$END",
 )
 
 private val QUANTITY = Regex("^($NUMBER|\\d+)$END")
@@ -172,3 +207,4 @@ private fun fullYear(year: Int) = if (year < 100) 2000 + year else year
 
 private fun dateOf(year: Int, month: Int, day: Int): LocalDate? =
     try { LocalDate.of(year, month, day) } catch (_: DateTimeException) { null }
+

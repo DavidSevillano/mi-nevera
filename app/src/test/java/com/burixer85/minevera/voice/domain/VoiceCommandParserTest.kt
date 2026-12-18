@@ -10,7 +10,9 @@ class VoiceCommandParserTest {
 
     private val today = LocalDate.of(2026, 12, 18)
 
-    private fun parse(text: String) = parseVoiceCommand(text, today)
+    private fun parse(text: String) = parseVoiceCommands(text, today).single()
+
+    private fun parseAll(text: String) = parseVoiceCommands(text, today)
 
     @Test
     fun `adds with a number and a date in digits`() {
@@ -92,6 +94,85 @@ class VoiceCommandParserTest {
     @Test
     fun `a product and a date with no verb is an add`() {
         assertEquals(VoiceCommand.Add("Yogures", 4, LocalDate.of(2027, 12, 12), null), parse("4 yogures 12-12-2027"))
+    }
+
+    @Test
+    fun `several products in one sentence are kept apart`() {
+        assertEquals(
+            listOf(
+                VoiceCommand.Add("Leche", 1, today.plusDays(1), null),
+                VoiceCommand.Add("Yogures", 2, today.plusDays(1), null),
+            ),
+            parseAll("añade leche y dos yogures caducan mañana"),
+        )
+        assertEquals(
+            listOf(
+                VoiceCommand.Add("Leche", 1, null, null),
+                VoiceCommand.Add("Pan", 1, null, null),
+                VoiceCommand.Add("Huevos", 6, null, null),
+            ),
+            parseAll("añade leche, pan y media docena de huevos"),
+        )
+    }
+
+    @Test
+    fun `a sentence heard on the phone`() {
+        assertEquals(
+            listOf(
+                VoiceCommand.Add("Panettone", 1, LocalDate.of(2021, 12, 20), null),
+                VoiceCommand.Add("Fanta", 1, LocalDate.of(2029, 12, 9), null),
+            ),
+            parseAll(
+                "añade un panettone que caduca al 20 de diciembre 2021 y una Fanta de caduca el 9 de diciembre de 2029",
+            ),
+        )
+    }
+
+    @Test
+    fun `one date or place said once is for all of them`() {
+        val friday = LocalDate.of(2026, 12, 25)
+        assertEquals(
+            listOf(
+                VoiceCommand.Add("Leche", 1, friday, null),
+                VoiceCommand.Add("Yogures", 2, friday, null),
+            ),
+            parseAll("añade leche y dos yogures, caducan el viernes"),
+        )
+        assertEquals(
+            listOf(StorageLocation.PANTRY, StorageLocation.PANTRY),
+            parseAll("pon pan y arroz en la despensa").map { (it as VoiceCommand.Add).location },
+        )
+    }
+
+    @Test
+    fun `each product can have its own date`() {
+        assertEquals(
+            listOf(today.plusDays(1), LocalDate.of(2026, 12, 20)),
+            parseAll("añade leche que caduca mañana y pan que caduca el 20 de diciembre")
+                .map { (it as VoiceCommand.Add).expiry },
+        )
+        assertEquals(
+            listOf(today.plusDays(1), null),
+            parseAll("añade leche que caduca mañana y pan").map { (it as VoiceCommand.Add).expiry },
+        )
+    }
+
+    @Test
+    fun `several things can be taken out at once`() {
+        assertEquals(
+            listOf(
+                VoiceCommand.Remove("yogur", 1, ConsumptionOutcome.EATEN),
+                VoiceCommand.Remove("leche", 1, ConsumptionOutcome.EATEN),
+            ),
+            parseAll("quita un yogur y la leche"),
+        )
+    }
+
+    @Test
+    fun `a weekday is the next one to come`() {
+        // 18 Dec 2026 is a Friday.
+        assertEquals(LocalDate.of(2026, 12, 21), (parse("añade queso caduca el lunes") as VoiceCommand.Add).expiry)
+        assertEquals(LocalDate.of(2026, 12, 25), (parse("añade queso caduca el viernes") as VoiceCommand.Add).expiry)
     }
 
     @Test

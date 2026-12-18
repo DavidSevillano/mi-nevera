@@ -32,23 +32,26 @@ class VoiceSheetTest {
     private var retried = 0
     private var outcome: ConsumptionOutcome? = null
 
-    private fun add(expiry: LocalDate?) = VoicePlan.Add(
-        heard = "añade 4 yogures", name = "Yogures", quantity = 4, expiry = expiry,
+    private fun item(name: String, expiry: LocalDate?, quantity: Int = 4) = VoicePlan.AddItem(
+        name = name, quantity = quantity, expiry = expiry,
         location = StorageLocation.FRIDGE, emoji = "🛒", imageUrl = null, product = null,
     )
+
+    private fun add(expiry: LocalDate?) = VoicePlan.Add("añade 4 yogures", listOf(item("Yogures", expiry)))
+
+    private var dropped: Int? = null
 
     private fun show(plan: VoicePlan) = compose.setContent {
         MiNeveraTheme {
             VoiceSheet(
                 plan = plan,
                 today = today,
-                onNameChange = {},
-                onQuantityChange = {},
-                onDateChange = {},
-                onLocationChange = {},
-                onOutcomeChange = { outcome = it },
-                onConfirm = { confirmed++ },
-                onTryAgain = { retried++ },
+                actions = VoiceSheetActions(
+                    onRemoveItem = { dropped = it },
+                    onOutcomeChange = { outcome = it },
+                    onConfirm = { confirmed++ },
+                    onTryAgain = { retried++ },
+                ),
                 onDismiss = {},
             )
         }
@@ -71,6 +74,36 @@ class VoiceSheetTest {
 
         compose.onNodeWithText("Elegir fecha").assertIsDisplayed()
         compose.onNodeWithText("Guardar").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `several products are listed and saved together once all have a date`() {
+        show(
+            VoicePlan.Add(
+                "añade leche y pan",
+                listOf(item("Leche", LocalDate.of(2026, 12, 20), 1), item("Pan", null, 2)),
+            ),
+        )
+
+        compose.onNodeWithText("Leche").assertIsDisplayed()
+        compose.onNodeWithText("Pan").assertIsDisplayed()
+        compose.onNodeWithText("×2", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Elegir fecha").assertIsDisplayed()
+        compose.onNodeWithText("Guardar").assertIsNotEnabled()
+
+        compose.onNodeWithContentDescription("Quitar Pan").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(1, dropped)
+    }
+
+    @Test
+    fun `a remove says what it could not find`() {
+        val leche = FoodItem(
+            1, null, "Leche", null, null, null, "🥛", LocalDate.of(2026, 12, 20),
+            DateSource.SCANNED, StorageLocation.FRIDGE, 1, Instant.EPOCH,
+        )
+        show(VoicePlan.Remove("quita la leche y un yogur", listOf(VoicePlan.Take(leche, 1)), ConsumptionOutcome.EATEN, listOf("yogur")))
+
+        compose.onNodeWithText("No encuentro: yogur").assertIsDisplayed()
     }
 
     @Test
