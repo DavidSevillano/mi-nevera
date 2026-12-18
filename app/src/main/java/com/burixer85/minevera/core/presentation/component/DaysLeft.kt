@@ -1,5 +1,6 @@
 package com.burixer85.minevera.core.presentation.component
 
+import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
@@ -39,4 +40,14 @@ fun timeLeftLabel(left: TimeLeft): String = when (left) {
     is TimeLeft.Days -> pluralStringResource(R.plurals.time_left_days, left.days.toInt(), left.days.toInt())
     is TimeLeft.Months -> pluralStringResource(R.plurals.time_left_months, left.months.toInt(), left.months.toInt())
     is TimeLeft.Years -> pluralStringResource(R.plurals.time_left_years, left.years.toInt(), left.years.toInt())
+}
+
+/** [timeLeftLabel] outside the app's screens, e.g. on the home-screen widget. */
+fun Resources.timeLeftText(left: TimeLeft): String = when (left) {
+    is TimeLeft.Expired -> getQuantityString(R.plurals.expired_days_ago, left.days.toInt(), left.days.toInt())
+    TimeLeft.Today -> getString(R.string.expires_today)
+    TimeLeft.Tomorrow -> getString(R.string.expires_tomorrow)
+    is TimeLeft.Days -> getQuantityString(R.plurals.time_left_days, left.days.toInt(), left.days.toInt())
+    is TimeLeft.Months -> getQuantityString(R.plurals.time_left_months, left.months.toInt(), left.months.toInt())
+    is TimeLeft.Years -> getQuantityString(R.plurals.time_left_years, left.years.toInt(), left.years.toInt())
 }

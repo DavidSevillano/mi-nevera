@@ -39,6 +39,7 @@
 - 📊 **Food saved this month:** every product marked as eaten before its date counts as saved; thrown away ones count too.
 - 🚫 **No camera? No problem:** if the permission is denied, products can still be added by hand.
 - 🌙 **Dark mode:** the app follows the phone. With dark mode on, every screen turns dark and keeps the traffic-light colours easy to read.
+- 📱 **Home-screen widget:** what expires first and how long it has left, in the same traffic-light colours, without opening the app.
 
 ---
 
@@ -84,7 +85,7 @@ com.burixer85.minevera
 ## 🛠 Tech stack
 
 - **Language:** Kotlin 2.0 · Coroutines & Flow
-- **UI:** Jetpack Compose · Material 3 · Navigation Compose (type-safe `@Serializable` routes) · Coil
+- **UI:** Jetpack Compose · Material 3 · Navigation Compose (type-safe `@Serializable` routes) · Coil · Glance (home-screen widget)
 - **Architecture:** MVVM · Hilt for dependency injection
 - **Camera & vision:** CameraX · ML Kit Barcode Scanning · ML Kit Text Recognition (bundled, works offline)
 - **Data:** Room · DataStore · Ktor client + kotlinx.serialization (Open Food Facts API)
@@ -96,7 +97,7 @@ com.burixer85.minevera
 
 ## 🧪 Tests
 
-222 unit and UI tests run on the JVM, no emulator needed:
+227 unit and UI tests run on the JVM, no emulator needed:
 
 ```bash
 ./gradlew testDebugUnitTest
