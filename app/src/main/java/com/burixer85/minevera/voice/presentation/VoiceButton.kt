@@ -8,13 +8,18 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -96,6 +101,7 @@ fun VoiceButton(viewModel: VoiceViewModel = hiltViewModel()) {
                 onOutcomeChange = viewModel::onOutcomeChange,
                 onConfirm = viewModel::confirm,
                 onTryAgain = { viewModel.dismiss(); listen() },
+                onListenMore = listen,
             ),
             onDismiss = viewModel::dismiss,
         )
@@ -131,6 +137,7 @@ class VoiceSheetActions(
     val onOutcomeChange: (ConsumptionOutcome) -> Unit = {},
     val onConfirm: () -> Unit = {},
     val onTryAgain: () -> Unit = {},
+    val onListenMore: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -149,7 +156,8 @@ fun VoiceSheet(plan: VoicePlan, today: LocalDate, actions: VoiceSheetActions, on
 @Composable
 fun VoiceSheetContent(plan: VoicePlan, today: LocalDate, actions: VoiceSheetActions) {
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 16.dp),
+        Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(stringResource(R.string.voice_heard, plan.heard), style = AppType.Body14, color = AppColors.Ink60)
@@ -182,6 +190,7 @@ private fun AddContent(plan: VoicePlan.Add, today: LocalDate, actions: VoiceShee
             ProductRow(item, onPickDate = { pickingDateFor = index }, onDrop = { actions.onRemoveItem(index) })
         }
     }
+    ListenMoreButton(actions.onListenMore)
     PrimaryButton(text = stringResource(R.string.voice_save), onClick = actions.onConfirm, enabled = plan.ready)
 
     pickingDateFor?.let { index ->
@@ -266,6 +275,23 @@ private fun ExpiryChip(expiry: LocalDate?, onClick: () -> Unit) {
 }
 
 private const val DEFAULT_DAYS = 7L
+
+/** Says more products before saving; they go on the same list. */
+@Composable
+private fun ListenMoreButton(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        color = AppColors.AccentSoft,
+        modifier = Modifier.fillMaxWidth().height(48.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Mic, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.voice_more), style = AppType.Body14.bold(), color = AppColors.Accent)
+        }
+    }
+}
 
 @Composable
 private fun RemoveContent(plan: VoicePlan.Remove, today: LocalDate, actions: VoiceSheetActions) {

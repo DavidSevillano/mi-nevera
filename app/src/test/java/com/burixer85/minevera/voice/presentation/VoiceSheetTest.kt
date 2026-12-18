@@ -40,6 +40,7 @@ class VoiceSheetTest {
     private fun add(expiry: LocalDate?) = VoicePlan.Add("añade 4 yogures", listOf(item("Yogures", expiry)))
 
     private var dropped: Int? = null
+    private var listenedMore = 0
 
     private fun show(plan: VoicePlan) = compose.setContent {
         MiNeveraTheme {
@@ -51,6 +52,7 @@ class VoiceSheetTest {
                     onOutcomeChange = { outcome = it },
                     onConfirm = { confirmed++ },
                     onTryAgain = { retried++ },
+                    onListenMore = { listenedMore++ },
                 ),
                 onDismiss = {},
             )
@@ -66,6 +68,15 @@ class VoiceSheetTest {
         compose.onNodeWithText("Guardar").assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
 
         assertEquals(1, confirmed)
+    }
+
+    @Test
+    fun `more can be said before saving`() {
+        show(add(LocalDate.of(2027, 12, 12)))
+
+        compose.onNodeWithText("Añadir más").performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals(1, listenedMore)
     }
 
     @Test

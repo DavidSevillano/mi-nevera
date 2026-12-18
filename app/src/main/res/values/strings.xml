@@ -237,4 +237,5 @@
     <string name="voice_try_again">Probar otra vez</string>
     <string name="voice_drop">Quitar %1$s</string>
     <string name="voice_missing">No encuentro: %1$s</string>
+    <string name="voice_more">Añadir más</string>
 </resources>

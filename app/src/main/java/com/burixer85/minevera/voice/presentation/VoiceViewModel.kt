@@ -70,17 +70,30 @@ class VoiceViewModel @Inject constructor(
 
     val today: LocalDate get() = LocalDate.now(clock)
 
-    /** [candidates] are the recogniser's guesses, best first; the first one that makes sense is used. */
+    /**
+     * [candidates] are the recogniser's guesses, best first; the first one that makes sense is used.
+     * While a list of products to add is open, what is said goes on that list: a bare "pan" is
+     * added and "quita el pan" takes it off again.
+     */
     fun onHeard(candidates: List<String>) {
         val today = today
+        val open = _state.value as? VoicePlan.Add
+        fun read(text: String) = parseVoiceCommands(text, today).let { commands ->
+            if (open != null && VoiceCommand.NotUnderstood in commands) parseVoiceCommands("añade $text", today) else commands
+        }
         val (heard, commands) = candidates.asSequence()
-            .map { it to parseVoiceCommands(it, today) }
+            .map { it to read(it) }
             .firstOrNull { (_, commands) -> VoiceCommand.NotUnderstood !in commands }
             ?: (candidates.firstOrNull().orEmpty() to listOf(VoiceCommand.NotUnderstood))
         viewModelScope.launch {
             val adds = commands.filterIsInstance<VoiceCommand.Add>()
             val removes = commands.filterIsInstance<VoiceCommand.Remove>()
             _state.value = when {
+                open != null -> VoicePlan.Add(
+                    heard,
+                    open.items.filterNot { item -> removes.any { nameMatches(it.name, item.name) } } +
+                        if (adds.isEmpty()) emptyList() else planAdd(heard, adds).items,
+                )
                 adds.isNotEmpty() -> planAdd(heard, adds)
                 removes.isNotEmpty() -> planRemove(heard, removes)
                 else -> VoicePlan.NotUnderstood(heard)

@@ -92,6 +92,33 @@ class VoiceViewModelTest {
     }
 
     @Test
+    fun `what is said while the list is open is added to it`() = runTest {
+        viewModel.onHeard(listOf("añade leche caduca mañana"))
+        plan()
+
+        viewModel.onHeard(listOf("añade pan caduca el lunes"))
+        viewModel.onHeard(listOf("dos yogures"))
+
+        val items = viewModel.state.first { (it as VoicePlan.Add).items.size == 3 } as VoicePlan.Add
+        assertEquals(listOf("Leche" to 1, "Pan" to 1, "Yogures" to 2), items.items.map { it.name to it.quantity })
+        assertEquals("dos yogures", items.heard)
+
+        viewModel.onDateChange(2, today.plusDays(5))
+        viewModel.confirm()
+        assertEquals(3, repo.items.first { it.isNotEmpty() }.size)
+    }
+
+    @Test
+    fun `taking something out while the list is open takes it off the list`() = runTest {
+        viewModel.onHeard(listOf("añade leche y pan caducan mañana"))
+        plan()
+
+        viewModel.onHeard(listOf("quita el pan"))
+
+        assertEquals(listOf("Leche"), (viewModel.state.first { (it as VoicePlan.Add).items.size == 1 } as VoicePlan.Add).items.map { it.name })
+    }
+
+    @Test
     fun `a product can be dropped before saving`() = runTest {
         viewModel.onHeard(listOf("añade leche y pan caducan mañana"))
         plan()
