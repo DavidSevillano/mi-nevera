@@ -16,6 +16,7 @@ import com.burixer85.minevera.review.presentation.ReviewRoute as ReviewScreenRou
 import com.burixer85.minevera.scan.presentation.ScanRoute as ScanScreenRoute
 import com.burixer85.minevera.shopping.presentation.ShoppingListButton
 import com.burixer85.minevera.shopping.presentation.ShoppingListRoute as ShoppingListScreenRoute
+import com.burixer85.minevera.voice.presentation.VoiceButton
 import java.time.Clock
 
 @Composable
@@ -31,6 +32,7 @@ fun AppNavHost(clock: Clock) {
                     Spacer(Modifier.size(8.dp))
                     ReminderBell()
                 },
+                voiceButton = { VoiceButton() },
             )
         }
         composable<DetailRoute> {

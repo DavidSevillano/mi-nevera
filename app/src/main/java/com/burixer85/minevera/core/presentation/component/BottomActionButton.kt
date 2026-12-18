@@ -34,6 +34,7 @@ fun BottomActionButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     Box(
         modifier = modifier
@@ -42,7 +43,13 @@ fun BottomActionButton(
             .navigationBarsPadding()
             .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
     ) {
-        PrimaryButton(text = text, onClick = onClick, icon = icon, enabled = enabled)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (leading != null) {
+                leading()
+                Spacer(Modifier.width(12.dp))
+            }
+            PrimaryButton(text = text, onClick = onClick, icon = icon, enabled = enabled, modifier = Modifier.weight(1f))
+        }
     }
 }
 

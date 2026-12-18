@@ -56,6 +56,7 @@ fun HomeRoute(
     onOpenItem: (Long) -> Unit,
     onScan: () -> Unit,
     headerActions: @Composable () -> Unit = {},
+    voiceButton: (@Composable () -> Unit)? = null,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -68,6 +69,7 @@ fun HomeRoute(
         onScan = onScan,
         onLoadSample = if (BuildConfig.DEBUG) viewModel::onLoadSample else null,
         headerActions = headerActions,
+        voiceButton = voiceButton,
     )
 }
 
@@ -82,6 +84,7 @@ fun HomeScreen(
     onLoadSample: (() -> Unit)?,
     modifier: Modifier = Modifier,
     headerActions: @Composable () -> Unit = {},
+    voiceButton: (@Composable () -> Unit)? = null,
 ) {
     var searching by rememberSaveable { mutableStateOf(state.query.isNotEmpty()) }
     val thisWeekColor = AppColors.Warn
@@ -150,6 +153,7 @@ fun HomeScreen(
             text = stringResource(R.string.scan_shopping),
             onClick = onScan,
             icon = Icons.Rounded.QrCodeScanner,
+            leading = voiceButton,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
     }

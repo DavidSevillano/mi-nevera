@@ -220,4 +220,19 @@
     <string name="detail_delete">Eliminar</string>
     <string name="detail_delete_title">¿Eliminar este producto?</string>
     <string name="detail_delete_body">Úsalo si lo añadiste por error. No contará como gastado ni como tirado.</string>
+    <string name="voice_button">Hablar</string>
+    <string name="voice_prompt">Di, por ejemplo: «añade 4 yogures, caducan el 12 de diciembre»</string>
+    <string name="voice_unavailable">Tu móvil no tiene reconocimiento de voz</string>
+    <string name="voice_heard">Has dicho: «%1$s»</string>
+    <string name="voice_add_title">Añadir a tu nevera</string>
+    <string name="voice_remove_title">Quitar de tu nevera</string>
+    <string name="voice_pick_date">Elegir fecha</string>
+    <string name="voice_save">Guardar</string>
+    <string name="voice_remove">Quitar</string>
+    <string name="voice_expires">Caduca %1$s</string>
+    <string name="voice_not_found_title">No lo encuentro</string>
+    <string name="voice_not_found_body">No tienes «%1$s» guardado.</string>
+    <string name="voice_not_understood_title">No te he entendido</string>
+    <string name="voice_not_understood_body">Prueba con frases como:\n«añade 4 yogures, caducan el 12 de diciembre»\n«quita un yogur de la nevera»\n«he tirado la leche»</string>
+    <string name="voice_try_again">Probar otra vez</string>
 </resources>
