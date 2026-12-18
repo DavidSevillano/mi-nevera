@@ -71,6 +71,7 @@ fun VoiceButton(viewModel: VoiceViewModel = hiltViewModel()) {
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-ES")
             .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, MAX_GUESSES)
+            .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
         try {
             recognizer.launch(intent)
         } catch (_: ActivityNotFoundException) {

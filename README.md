@@ -41,7 +41,7 @@
 - 🌙 **Dark mode:** the app follows the phone. With dark mode on, every screen turns dark and keeps the traffic-light colours easy to read.
 - 📱 **Home-screen widget:** what expires first and how long it has left, in the same traffic-light colours, without opening the app.
 - 🛒 **Shopping list:** jot down what is running out, or tap **Añadir a la lista de la compra** on a product. Tick things off at the shop; when you save what you scanned, it comes off the list by itself.
-- 🎙️ **Voice:** tap the microphone and say "añade 4 yogures, caducan el 12 de diciembre" or "quita un yogur de la nevera". Speech becomes text on the phone and the sentence is read by the app itself: no AI service, nothing leaves the phone. It shows what it understood before changing anything.
+- 🎙️ **Voice:** tap the microphone and say "añade 4 yogures, caducan el 12 de diciembre" or "quita un yogur de la nevera". Speech becomes text with the phone's own recogniser (offline when its language pack is installed) and the sentence is read by the app itself, with no AI service. It shows what it understood before changing anything.
 
 ---
 
