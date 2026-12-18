@@ -81,6 +81,10 @@ dependencies {
     // Serialization
     implementation(libs.kotlinx.serialization.json)
 
+    // Network
+    implementation(libs.ktor.client.android)
+    testImplementation(libs.ktor.client.mock)
+
     // Room
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
