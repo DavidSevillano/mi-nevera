@@ -1,0 +1,81 @@
+package com.burixer85.minevera.core.data.repository
+
+import androidx.room.withTransaction
+import com.burixer85.minevera.core.data.local.AppDatabase
+import com.burixer85.minevera.core.data.local.entity.ConsumptionEventEntity
+import com.burixer85.minevera.core.data.local.entity.FoodItemEntity
+import com.burixer85.minevera.core.data.local.entity.toDomain
+import com.burixer85.minevera.core.data.local.entity.toEntity
+import com.burixer85.minevera.core.domain.model.ConsumptionOutcome
+import com.burixer85.minevera.core.domain.model.FoodItem
+import com.burixer85.minevera.core.domain.model.MonthlyStats
+import com.burixer85.minevera.core.domain.model.NewFoodItem
+import com.burixer85.minevera.core.domain.monthlyStats
+import com.burixer85.minevera.core.domain.repository.FoodRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import java.time.Clock
+import java.time.YearMonth
+import javax.inject.Inject
+
+class RoomFoodRepository @Inject constructor(
+    private val db: AppDatabase,
+    private val clock: Clock,
+) : FoodRepository {
+
+    private val items = db.foodItemDao()
+    private val events = db.consumptionEventDao()
+
+    override fun observeItems(): Flow<List<FoodItem>> =
+        items.observeAll().map { list -> list.map { it.toDomain() } }
+
+    override fun observeItem(id: Long): Flow<FoodItem?> = items.observe(id).map { it?.toDomain() }
+
+    override suspend fun saveShopping(items: List<NewFoodItem>) {
+        val now = clock.instant()
+        db.withTransaction {
+            for (item in items) {
+                val existing = item.barcode
+                    ?.let { this.items.findByBarcode(it, item.expiryDate) }
+                    ?: if (item.barcode == null) this.items.findByName(item.name, item.expiryDate) else null
+                if (existing != null) {
+                    this.items.update(existing.copy(quantity = existing.quantity + item.quantity))
+                } else {
+                    this.items.insert(item.toEntity(addedAt = now))
+                }
+            }
+        }
+    }
+
+    override suspend fun update(item: FoodItem) = items.update(item.toEntity())
+
+    override suspend fun consume(id: Long, quantity: Int, outcome: ConsumptionOutcome) {
+        db.withTransaction {
+            val item = items.get(id) ?: return@withTransaction
+            val taken = quantity.coerceIn(0, item.quantity)
+            if (taken == 0) return@withTransaction
+            events.insert(
+                ConsumptionEventEntity(
+                    itemName = item.name, quantity = taken, outcome = outcome,
+                    expiryDate = item.expiryDate, at = clock.instant(),
+                )
+            )
+            if (taken == item.quantity) items.delete(id) else items.update(item.copy(quantity = item.quantity - taken))
+        }
+    }
+
+    override suspend fun delete(id: Long) = items.delete(id)
+
+    override fun observeMonthlyStats(month: YearMonth): Flow<MonthlyStats> {
+        val zone = clock.zone
+        val from = month.atDay(1).atStartOfDay(zone).toInstant()
+        val to = month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant()
+        return events.observeBetween(from, to).map { list -> monthlyStats(list.map { it.toDomain() }, month, zone) }
+    }
+
+    private fun NewFoodItem.toEntity(addedAt: java.time.Instant) = FoodItemEntity(
+        barcode = barcode, name = name, brand = brand, imageUrl = imageUrl, packageSize = packageSize,
+        emoji = emoji, expiryDate = expiryDate, dateSource = dateSource, location = location,
+        quantity = quantity, addedAt = addedAt,
+    )
+}

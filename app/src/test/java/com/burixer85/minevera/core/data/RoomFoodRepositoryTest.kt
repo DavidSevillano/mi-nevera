@@ -1,0 +1,153 @@
+package com.burixer85.minevera.core.data
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.burixer85.minevera.core.data.local.AppDatabase
+import com.burixer85.minevera.core.data.repository.RoomFoodRepository
+import com.burixer85.minevera.core.domain.model.ConsumptionOutcome.EATEN
+import com.burixer85.minevera.core.domain.model.ConsumptionOutcome.THROWN
+import com.burixer85.minevera.core.domain.model.DateSource
+import com.burixer85.minevera.core.domain.model.MonthlyStats
+import com.burixer85.minevera.core.domain.model.NewFoodItem
+import com.burixer85.minevera.core.domain.model.StorageLocation
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneOffset
+
+@RunWith(AndroidJUnit4::class)
+class RoomFoodRepositoryTest {
+
+    private lateinit var db: AppDatabase
+    private lateinit var repo: RoomFoodRepository
+    private val clock = Clock.fixed(Instant.parse("2026-12-18T10:00:00Z"), ZoneOffset.UTC)
+
+    private val jan12 = LocalDate.of(2027, 1, 12)
+
+    private fun yogurt(quantity: Int, date: LocalDate = jan12, barcode: String? = "8480000123456", name: String = "Yogur griego") =
+        NewFoodItem(
+            barcode = barcode, name = name, brand = null, imageUrl = null, packageSize = "4 x 125 g",
+            emoji = "🥣", expiryDate = date, dateSource = DateSource.SCANNED,
+            location = StorageLocation.FRIDGE, quantity = quantity,
+        )
+
+    @Before
+    fun setUp() {
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        repo = RoomFoodRepository(db, clock)
+    }
+
+    @After
+    fun tearDown() = db.close()
+
+    @Test
+    fun `saveShopping merges same barcode and date into one item`() = runTest {
+        repo.saveShopping(listOf(yogurt(2)))
+        repo.saveShopping(listOf(yogurt(4)))
+
+        val items = repo.observeItems().first()
+        assertEquals(1, items.size)
+        assertEquals(6, items.single().quantity)
+    }
+
+    @Test
+    fun `saveShopping merges within the same shopping list`() = runTest {
+        repo.saveShopping(listOf(yogurt(1), yogurt(2)))
+
+        assertEquals(listOf(3), repo.observeItems().first().map { it.quantity })
+    }
+
+    @Test
+    fun `saveShopping keeps same barcode with different dates separate`() = runTest {
+        repo.saveShopping(listOf(yogurt(2), yogurt(1, date = jan12.plusDays(5))))
+
+        assertEquals(2, repo.observeItems().first().size)
+    }
+
+    @Test
+    fun `saveShopping merges barcode-less items by case-insensitive name and date`() = runTest {
+        repo.saveShopping(listOf(yogurt(1, barcode = null, name = "Lechuga")))
+        repo.saveShopping(listOf(yogurt(1, barcode = null, name = "lechuga")))
+
+        assertEquals(listOf(2), repo.observeItems().first().map { it.quantity })
+    }
+
+    @Test
+    fun `consume reduces quantity and records event`() = runTest {
+        repo.saveShopping(listOf(yogurt(6)))
+        val id = repo.observeItems().first().single().id
+
+        repo.consume(id, 1, EATEN)
+
+        assertEquals(5, repo.observeItems().first().single().quantity)
+        assertEquals(MonthlyStats(saved = 1, thrown = 0), repo.observeMonthlyStats(YearMonth.of(2026, 12)).first())
+    }
+
+    @Test
+    fun `consuming the last unit removes the item`() = runTest {
+        repo.saveShopping(listOf(yogurt(1)))
+        val id = repo.observeItems().first().single().id
+
+        repo.consume(id, 1, EATEN)
+
+        assertTrue(repo.observeItems().first().isEmpty())
+        assertEquals(MonthlyStats(saved = 1, thrown = 0), repo.observeMonthlyStats(YearMonth.of(2026, 12)).first())
+    }
+
+    @Test
+    fun `consume more than available is clamped to available`() = runTest {
+        repo.saveShopping(listOf(yogurt(2)))
+        val id = repo.observeItems().first().single().id
+
+        repo.consume(id, 5, THROWN)
+
+        assertTrue(repo.observeItems().first().isEmpty())
+        assertEquals(MonthlyStats(saved = 0, thrown = 2), repo.observeMonthlyStats(YearMonth.of(2026, 12)).first())
+    }
+
+    @Test
+    fun `delete does not record a consumption event`() = runTest {
+        repo.saveShopping(listOf(yogurt(2)))
+        val id = repo.observeItems().first().single().id
+
+        repo.delete(id)
+
+        assertTrue(repo.observeItems().first().isEmpty())
+        assertEquals(MonthlyStats(saved = 0, thrown = 0), repo.observeMonthlyStats(YearMonth.of(2026, 12)).first())
+    }
+
+    @Test
+    fun `update changes the stored item`() = runTest {
+        repo.saveShopping(listOf(yogurt(2)))
+        val item = repo.observeItems().first().single()
+
+        repo.update(item.copy(name = "Yogur natural", location = StorageLocation.FREEZER))
+
+        val stored = repo.observeItem(item.id).first()!!
+        assertEquals("Yogur natural", stored.name)
+        assertEquals(StorageLocation.FREEZER, stored.location)
+    }
+
+    @Test
+    fun `observeMonthlyStats counts saved and thrown units`() = runTest {
+        repo.saveShopping(listOf(yogurt(4), yogurt(3, barcode = "111")))
+        val (first, second) = repo.observeItems().first()
+
+        repo.consume(first.id, 2, EATEN)
+        repo.consume(second.id, 3, THROWN)
+
+        assertEquals(MonthlyStats(saved = 2, thrown = 3), repo.observeMonthlyStats(YearMonth.of(2026, 12)).first())
+    }
+}
