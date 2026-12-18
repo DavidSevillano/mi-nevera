@@ -101,13 +101,41 @@ class OpenFoodFactsProductLookupTest {
         assertEquals(1, requests.size)
     }
 
+    private val namelessJson = """
+        {"code":"8480000123456","status":1,"product":{"brands":"Hacendado","categories_tags":["en:yogurts"]}}
+    """.trimIndent()
+
+    @Test
+    fun `a product with no name yet is asked again next time`() = runTest {
+        var answer = namelessJson
+        val subject = lookup { respond(answer, HttpStatusCode.OK, jsonHeaders) }
+        assertNull(subject.lookup("8480000123456")!!.name)
+
+        answer = yogurtJson
+        val second = subject.lookup("8480000123456")
+
+        assertEquals("Yogur griego natural", second?.name)
+        assertEquals(2, requests.size)
+    }
+
+    @Test
+    fun `a product with no name is still known when offline`() = runTest {
+        var offline = false
+        val subject = lookup { if (offline) throw IOException("offline") else respond(namelessJson, HttpStatusCode.OK, jsonHeaders) }
+        subject.lookup("8480000123456")
+
+        offline = true
+
+        assertEquals("Hacendado", subject.lookup("8480000123456")?.brand)
+    }
+
     @Test
     fun `sends identifying user agent`() = runTest {
         lookup { respond(yogurtJson, HttpStatusCode.OK, jsonHeaders) }.lookup("8480000123456")
 
         val userAgent = requests.single().headers[HttpHeaders.UserAgent]!!
         assertTrue(userAgent.startsWith("MiNevera/"))
-        assertTrue(userAgent.contains("https://github.com/DavidSevillano/MiNevera"))
+        assertTrue(userAgent.contains("https://github.com/DavidSevillano/mi-nevera"))
     }
 
     @Test
@@ -130,6 +158,6 @@ class OpenFoodFactsProductLookupTest {
     }
 
     private companion object {
-        const val USER_AGENT = "MiNevera/1.0.0 (https://github.com/DavidSevillano/MiNevera)"
+        const val USER_AGENT = "MiNevera/1.0.0 (https://github.com/DavidSevillano/mi-nevera)"
     }
 }

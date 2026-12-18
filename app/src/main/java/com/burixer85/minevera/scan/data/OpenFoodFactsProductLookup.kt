@@ -25,8 +25,10 @@ class OpenFoodFactsProductLookup @Inject constructor(
 ) : ProductLookup {
 
     override suspend fun lookup(barcode: String): ProductInfo? {
-        cache.get(barcode)?.let { return it.toInfo() }
-        val info = withTimeoutOrNull(TIMEOUT_MS) { fetch(barcode) } ?: return null
+        val cached = cache.get(barcode)?.toInfo()
+        if (cached?.name != null) return cached
+        // Products often reach Open Food Facts before their name does: one without it is asked for again.
+        val info = withTimeoutOrNull(TIMEOUT_MS) { fetch(barcode) } ?: return cached
         cache.put(info.toEntity())
         return info
     }
