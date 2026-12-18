@@ -1,6 +1,7 @@
 package com.burixer85.minevera.core.presentation.component
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -10,6 +11,8 @@ import com.burixer85.minevera.core.domain.Urgency
 import com.burixer85.minevera.core.presentation.theme.AppColors
 
 /** Traffic light: red for what must be eaten now, amber for this week, green for what keeps. */
+@Composable
+@ReadOnlyComposable
 fun urgencyColor(urgency: Urgency): Color = when (urgency) {
     Urgency.EXPIRED, Urgency.TODAY, Urgency.TOMORROW -> AppColors.Danger
     Urgency.THIS_WEEK -> AppColors.Warn

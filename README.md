@@ -31,6 +31,7 @@
 - 🔔 **Daily reminder:** one notification a day, at the time you choose, listing what expires today and tomorrow.
 - 📊 **Food saved this month:** every product marked as eaten before its date counts as saved; thrown away ones count too.
 - 🚫 **No camera? No problem:** if the permission is denied, products can still be added by hand.
+- 🌙 **Dark mode:** the app follows the phone. With dark mode on, every screen turns dark and keeps the traffic-light colours easy to read.
 
 ---
 
@@ -88,7 +89,7 @@ com.burixer85.minevera
 
 ## 🧪 Tests
 
-182 unit and UI tests run on the JVM, no emulator needed:
+184 unit and UI tests run on the JVM, no emulator needed:
 
 ```bash
 ./gradlew testDebugUnitTest

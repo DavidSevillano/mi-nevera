@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.burixer85.minevera.R
 import com.burixer85.minevera.core.presentation.theme.AppColors
+import com.burixer85.minevera.core.presentation.theme.LightPalette
 import com.burixer85.minevera.core.presentation.theme.AppType
 import com.burixer85.minevera.core.presentation.theme.bold
 import com.burixer85.minevera.scan.presentation.ScanStep
@@ -43,7 +44,8 @@ private fun StepChip(text: String, current: Boolean, done: Boolean = false) {
         done -> AppColors.Accent.copy(alpha = 0.9f)
         else -> Color.White.copy(alpha = 0.12f)
     }
-    val content = if (current) AppColors.Ink else Color.White
+    // The chips sit on the camera, always dark: the current one is white with dark text in both themes.
+    val content = if (current) LightPalette.ink else Color.White
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),

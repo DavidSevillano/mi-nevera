@@ -15,6 +15,7 @@ import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -87,4 +88,7 @@ private val EmojiTints = mapOf(
     "🍕" to Color(0xFFE6F1F6),
 )
 
-private fun thumbBackground(emoji: String): Color = EmojiTints[emoji] ?: Color(0xFFF3EEE4)
+@Composable
+@ReadOnlyComposable
+private fun thumbBackground(emoji: String): Color =
+    if (AppColors.IsDark) AppColors.ThumbBg else EmojiTints[emoji] ?: AppColors.ThumbBg

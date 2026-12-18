@@ -84,6 +84,8 @@ fun HomeScreen(
     headerActions: @Composable () -> Unit = {},
 ) {
     var searching by rememberSaveable { mutableStateOf(state.query.isNotEmpty()) }
+    val thisWeekColor = AppColors.Warn
+    val laterColor = AppColors.Ok
 
     Box(modifier.fillMaxSize().background(AppColors.Background)) {
         LazyColumn(
@@ -128,8 +130,8 @@ fun HomeScreen(
                     )
                 }
             }
-            section(R.string.home_this_week, AppColors.Warn, state.thisWeek, state.today, onOpenItem)
-            section(R.string.home_later, AppColors.Ok, state.later, state.today, onOpenItem)
+            section(R.string.home_this_week, thisWeekColor, state.thisWeek, state.today, onOpenItem)
+            section(R.string.home_later, laterColor, state.later, state.today, onOpenItem)
             if (!state.isLoading && state.query.isNotBlank() &&
                 state.eatFirst.isEmpty() && state.thisWeek.isEmpty() && state.later.isEmpty()
             ) {
