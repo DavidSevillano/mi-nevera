@@ -1,13 +1,20 @@
 package com.burixer85.minevera.scan.presentation
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.burixer85.minevera.core.domain.model.DateSource
+import com.burixer85.minevera.core.domain.model.KnownProduct
 import com.burixer85.minevera.core.domain.model.StorageLocation
 import com.burixer85.minevera.core.presentation.theme.MiNeveraTheme
 import com.burixer85.minevera.scan.domain.Confidence
@@ -33,6 +40,11 @@ class ScanScreenTest {
         confidence = Confidence.HIGH, location = StorageLocation.FRIDGE, quantity = 4,
     )
 
+    private fun known(name: String, barcode: String) = KnownProduct(
+        barcode = barcode, name = name, brand = "MERCADONA", imageUrl = null, packageSize = null, emoji = "🛒",
+        location = StorageLocation.FRIDGE,
+    )
+
     private fun current(name: String) = CurrentProduct(
         barcode = "2", name = name, brand = null, imageUrl = null, packageSize = null, emoji = "🛒",
         location = StorageLocation.FRIDGE, loading = false,
@@ -44,6 +56,7 @@ class ScanScreenTest {
         onPlusOne: () -> Unit = {},
         onCancelProduct: () -> Unit = {},
         onAcceptDetectedDate: () -> Unit = {},
+        onKnownProductPicked: (KnownProduct) -> Unit = {},
     ) = compose.setContent {
         MiNeveraTheme {
             ScanScreen(
@@ -62,6 +75,7 @@ class ScanScreenTest {
                 onPlusOne = onPlusOne,
                 onCancelProduct = onCancelProduct,
                 onAcceptDetectedDate = onAcceptDetectedDate,
+                onKnownProductPicked = onKnownProductPicked,
                 onPaused = {},
                 onFinish = {},
                 cameraContent = {},
@@ -133,5 +147,37 @@ class ScanScreenTest {
         show(ScanUiState(step = ScanStep.DATE, current = current("")))
 
         compose.onNodeWithTag("what-is-it").assertIsDisplayed()
+    }
+
+    @Test
+    fun `picking from my products hands the product over`() {
+        var picked: KnownProduct? = null
+        val panettone = known("Panettone chocolate", "8402001013447")
+        show(ScanUiState(knownProducts = listOf(panettone)), onKnownProductPicked = { picked = it })
+
+        compose.onNodeWithText("Elegir de mis productos").performClick()
+        // Robolectric does not deliver injected touches inside a bottom sheet, so the row is clicked through
+        // its accessibility action, which runs the same onClick.
+        compose.onNodeWithText("Panettone chocolate").performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals(panettone, picked)
+    }
+
+    @Test
+    fun `my products can be searched`() {
+        show(ScanUiState(knownProducts = listOf(known("Panettone chocolate", "1"), known("Leche entera", "2"))))
+
+        compose.onNodeWithText("Elegir de mis productos").performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("pane")
+
+        compose.onNodeWithText("Panettone chocolate").assertIsDisplayed()
+        compose.onAllNodesWithText("Leche entera").assertCountEquals(0)
+    }
+
+    @Test
+    fun `no my products button before anything was saved`() {
+        show(ScanUiState())
+
+        compose.onAllNodesWithText("Elegir de mis productos").assertCountEquals(0)
     }
 }

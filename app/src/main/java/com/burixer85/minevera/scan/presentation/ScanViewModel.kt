@@ -3,7 +3,9 @@ package com.burixer85.minevera.scan.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.burixer85.minevera.core.domain.model.DateSource
+import com.burixer85.minevera.core.domain.model.KnownProduct
 import com.burixer85.minevera.core.domain.model.StorageLocation
+import com.burixer85.minevera.core.domain.repository.FoodRepository
 import com.burixer85.minevera.core.presentation.component.shortLabel
 import com.burixer85.minevera.scan.data.DEFAULT_PRODUCT_EMOJI
 import com.burixer85.minevera.scan.domain.Confidence
@@ -40,6 +42,7 @@ class ScanViewModel @Inject constructor(
     private val parser: ExpiryDateParser,
     private val lookup: ProductLookup,
     private val store: ShoppingSessionStore,
+    repository: FoodRepository,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -71,6 +74,9 @@ class ScanViewModel @Inject constructor(
                 }
             }
         }
+        viewModelScope.launch {
+            repository.observeKnownProducts().collect { known -> _state.update { it.copy(knownProducts = known) } }
+        }
     }
 
     private val today: LocalDate get() = LocalDate.now(clock)
@@ -91,23 +97,12 @@ class ScanViewModel @Inject constructor(
         if (codes.any { it in scanned }) return
         val barcode = barcodeFilter.offer(codes.maxBy { it.length }) ?: return
 
-        dateFilter.reset()
-        _state.update {
-            it.copy(
-                step = ScanStep.DATE,
-                current = CurrentProduct(
-                    barcode = barcode, name = "", brand = null, imageUrl = null, packageSize = null,
-                    emoji = DEFAULT_PRODUCT_EMOJI, location = StorageLocation.FRIDGE, loading = true,
-                ),
-                detectedDateText = null,
-                highlightManualDate = false,
-            )
-        }
-        highlightJob?.cancel()
-        highlightJob = viewModelScope.launch {
-            delay(HIGHLIGHT_MANUAL_AFTER_MS)
-            _state.update { if (it.step == ScanStep.DATE) it.copy(highlightManualDate = true) else it }
-        }
+        startDateStep(
+            CurrentProduct(
+                barcode = barcode, name = "", brand = null, imageUrl = null, packageSize = null,
+                emoji = DEFAULT_PRODUCT_EMOJI, location = StorageLocation.FRIDGE, loading = true,
+            ),
+        )
         viewModelScope.launch { applyLookup(barcode, lookup.lookup(barcode)) }
     }
 
@@ -162,6 +157,30 @@ class ScanViewModel @Inject constructor(
         if (_state.value.step != ScanStep.DATE) return
         val detected = lastDetected ?: return
         addCurrent(detected.date, DateSource.SCANNED, detected.confidence)
+    }
+
+    /** A product saved before, picked from "my products": nothing to look up, only its date is missing. */
+    fun onKnownProductPicked(product: KnownProduct) {
+        if (_state.value.step != ScanStep.PRODUCT) return
+        startDateStep(
+            CurrentProduct(
+                barcode = product.barcode, name = product.name, brand = product.brand, imageUrl = product.imageUrl,
+                packageSize = product.packageSize, emoji = product.emoji, location = product.location, loading = false,
+            ),
+        )
+    }
+
+    private fun startDateStep(product: CurrentProduct) {
+        dateFilter.reset()
+        lastDetected = null
+        _state.update {
+            it.copy(step = ScanStep.DATE, current = product, detectedDateText = null, highlightManualDate = false)
+        }
+        highlightJob?.cancel()
+        highlightJob = viewModelScope.launch {
+            delay(HIGHLIGHT_MANUAL_AFTER_MS)
+            _state.update { if (it.step == ScanStep.DATE) it.copy(highlightManualDate = true) else it }
+        }
     }
 
     /** Drops the product being dated, e.g. a wrong barcode, without adding anything. */

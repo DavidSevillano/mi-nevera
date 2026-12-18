@@ -1,5 +1,16 @@
 package com.burixer85.minevera.scan.presentation.component
 
+import com.burixer85.minevera.core.domain.model.KnownProduct
+import com.burixer85.minevera.core.presentation.component.ProductThumb
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -150,6 +161,85 @@ private fun Tile(emoji: String, name: String, hint: String?, onClick: () -> Unit
             Spacer(Modifier.height(4.dp))
             Text(name, style = AppType.Label12.bold(), textAlign = TextAlign.Center, maxLines = 1)
             Text(hint.orEmpty(), style = AppType.Label12, color = AppColors.Ink60)
+        }
+    }
+}
+
+/** Products saved before: picking one skips the barcode, so only its date is left to scan. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun KnownProductsSheet(
+    products: List<KnownProduct>,
+    onPick: (KnownProduct) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var query by remember { mutableStateOf("") }
+    val shown = remember(products, query) {
+        val text = query.trim()
+        if (text.isEmpty()) products
+        else products.filter { it.name.contains(text, ignoreCase = true) || it.brand?.contains(text, ignoreCase = true) == true }
+    }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = AppColors.Surface,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
+            Text(stringResource(R.string.known_title), style = AppType.Title17)
+            Text(
+                stringResource(R.string.known_body),
+                style = AppType.Label12,
+                color = AppColors.Ink60,
+                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
+            )
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                placeholder = { Text(stringResource(R.string.known_search), style = AppType.Body14) },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = AppColors.Ink60) },
+                textStyle = AppType.Body14,
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = AppColors.Accent,
+                    unfocusedBorderColor = AppColors.Divider,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (shown.isEmpty()) {
+                Text(
+                    stringResource(R.string.known_none),
+                    style = AppType.Body14,
+                    color = AppColors.Ink60,
+                    modifier = Modifier.padding(vertical = 24.dp).align(Alignment.CenterHorizontally),
+                )
+            }
+            LazyColumn(Modifier.padding(top = 8.dp).heightIn(max = 420.dp)) {
+                items(shown, key = { it.barcode ?: "name:" + it.name }) { product ->
+                    KnownProductRow(product, onClick = { onPick(product) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KnownProductRow(product: KnownProduct, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+    ) {
+        ProductThumb(product.emoji, product.imageUrl, size = 44.dp)
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(product.name, style = AppType.Body14.bold(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val details = listOfNotNull(product.brand, product.packageSize).joinToString(" · ")
+            if (details.isNotEmpty()) {
+                Text(details, style = AppType.Label12, color = AppColors.Ink60, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

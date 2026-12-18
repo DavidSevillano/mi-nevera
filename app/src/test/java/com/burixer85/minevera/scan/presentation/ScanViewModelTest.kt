@@ -3,6 +3,7 @@ package com.burixer85.minevera.scan.presentation
 import app.cash.turbine.test
 import com.burixer85.minevera.R
 import com.burixer85.minevera.core.domain.model.DateSource
+import com.burixer85.minevera.core.domain.model.KnownProduct
 import com.burixer85.minevera.core.domain.model.StorageLocation
 import com.burixer85.minevera.scan.domain.Confidence
 import com.burixer85.minevera.scan.domain.ExpiryDateParser
@@ -11,6 +12,7 @@ import com.burixer85.minevera.scan.domain.ProductInfo
 import com.burixer85.minevera.scan.domain.ProductLookup
 import com.burixer85.minevera.scan.domain.ShoppingSessionStore
 import com.burixer85.minevera.scan.domain.SessionFile
+import com.burixer85.minevera.testing.FakeFoodRepository
 import com.burixer85.minevera.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -46,7 +48,14 @@ class ScanViewModelTest {
         emoji = "🥛", suggestedLocation = StorageLocation.FRIDGE,
     )
 
-    private fun viewModel() = ScanViewModel(ExpiryDateParser(), lookup, store, clock)
+    private val repo = FakeFoodRepository(clock)
+
+    private val panettone = KnownProduct(
+        barcode = "8402001013447", name = "Panettone chocolate", brand = "MERCADONA", imageUrl = null,
+        packageSize = "750 g", emoji = "🛒", location = StorageLocation.PANTRY,
+    )
+
+    private fun viewModel() = ScanViewModel(ExpiryDateParser(), lookup, store, repo, clock)
 
     private fun TestScope.scanBarcode(vm: ScanViewModel, code: String) {
         repeat(3) { vm.onBarcodes(listOf(code)) }
@@ -391,6 +400,31 @@ class ScanViewModelTest {
             if (delayMs > 0) delay(delayMs)
             return products[barcode]
         }
+    }
+
+    @Test
+    fun `products saved before are offered in the scanner`() = runTest {
+        repo.knownProducts.value = listOf(panettone)
+        val vm = viewModel()
+        runCurrent()
+
+        assertEquals(listOf(panettone), vm.state.value.knownProducts)
+    }
+
+    @Test
+    fun `picking a product saved before only needs its date`() = runTest {
+        val vm = viewModel()
+
+        vm.onKnownProductPicked(panettone)
+        assertEquals(ScanStep.DATE, vm.state.value.step)
+        assertFalse(vm.state.value.current!!.loading)
+        readDate(vm, "CAD 10/05/27")
+
+        val item = store.items.value.single()
+        assertEquals("Panettone chocolate", item.name)
+        assertEquals("8402001013447", item.barcode)
+        assertEquals(StorageLocation.PANTRY, item.location)
+        assertEquals(LocalDate.of(2027, 5, 10), item.expiryDate)
     }
 
     private companion object {

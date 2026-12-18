@@ -81,6 +81,11 @@
     <string name="scan_plus_one">Sumar una unidad</string>
     <string name="scan_cancel_product">Descartar este producto</string>
     <string name="scan_use_date">Usar esta fecha</string>
+    <string name="scan_my_products">Elegir de mis productos</string>
+    <string name="known_title">Mis productos</string>
+    <string name="known_body">Elige uno y solo tendrás que escanear la fecha.</string>
+    <string name="known_search">Buscar</string>
+    <string name="known_none">No hay ninguno con ese nombre</string>
     <string name="scan_what_is_it">¿Qué es?</string>
     <string name="scan_looking_up">Buscando el producto…</string>
     <string name="scan_now_date">Falta la fecha</string>

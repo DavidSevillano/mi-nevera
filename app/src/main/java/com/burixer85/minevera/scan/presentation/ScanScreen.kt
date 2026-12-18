@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import com.burixer85.minevera.scan.presentation.component.KnownProductsSheet
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.heightIn
@@ -64,6 +66,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.burixer85.minevera.R
+import com.burixer85.minevera.core.domain.model.KnownProduct
 import com.burixer85.minevera.core.domain.model.StorageLocation
 import com.burixer85.minevera.core.presentation.component.ExpiryDatePickerDialog
 import com.burixer85.minevera.core.presentation.component.PrimaryButton
@@ -148,6 +151,7 @@ fun ScanRoute(
         onPlusOne = viewModel::onPlusOne,
         onCancelProduct = viewModel::onCancelProduct,
         onAcceptDetectedDate = viewModel::onAcceptDetectedDate,
+        onKnownProductPicked = viewModel::onKnownProductPicked,
         onPaused = viewModel::onPaused,
         onFinish = viewModel::onFinish,
         cameraContent = { CameraPreview(analyzer, state.torchOn, Modifier.fillMaxSize()) },
@@ -171,6 +175,7 @@ fun ScanScreen(
     onPlusOne: () -> Unit,
     onCancelProduct: () -> Unit,
     onAcceptDetectedDate: () -> Unit,
+    onKnownProductPicked: (KnownProduct) -> Unit,
     onPaused: (Boolean) -> Unit,
     onFinish: () -> Unit,
     cameraContent: @Composable () -> Unit,
@@ -178,7 +183,8 @@ fun ScanScreen(
     var showFreshPicker by remember { mutableStateOf(false) }
     var showManualEntry by remember { mutableStateOf(false) }
     var pickingDate by remember { mutableStateOf(false) }
-    val dialogOpen = showFreshPicker || showManualEntry || pickingDate
+    var showKnownProducts by remember { mutableStateOf(false) }
+    val dialogOpen = showFreshPicker || showManualEntry || pickingDate || showKnownProducts
     LaunchedEffect(dialogOpen) { onPaused(dialogOpen) }
 
     Box(Modifier.fillMaxSize().background(CameraBackground)) {
@@ -224,6 +230,24 @@ fun ScanScreen(
                         .background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                 )
+                if (state.step == ScanStep.PRODUCT && state.knownProducts.isNotEmpty()) {
+                    Surface(
+                        onClick = { showKnownProducts = true },
+                        shape = RoundedCornerShape(24.dp),
+                        color = Color.White,
+                        contentColor = AppColors.Ink,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 18.dp),
+                        ) {
+                            Icon(Icons.Rounded.History, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.size(8.dp))
+                            Text(stringResource(R.string.scan_my_products), style = AppType.Body14.bold())
+                        }
+                    }
+                }
                 Spacer(Modifier.weight(1f))
             } else {
                 PermissionPanel(
@@ -259,6 +283,16 @@ fun ScanScreen(
                 showManualEntry = true
             },
             onDismiss = { showFreshPicker = false },
+        )
+    }
+    if (showKnownProducts) {
+        KnownProductsSheet(
+            products = state.knownProducts,
+            onPick = {
+                showKnownProducts = false
+                onKnownProductPicked(it)
+            },
+            onDismiss = { showKnownProducts = false },
         )
     }
     if (showManualEntry) {

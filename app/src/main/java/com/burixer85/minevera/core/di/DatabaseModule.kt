@@ -3,6 +3,7 @@ package com.burixer85.minevera.core.di
 import android.content.Context
 import androidx.room.Room
 import com.burixer85.minevera.core.data.local.AppDatabase
+import com.burixer85.minevera.core.data.local.MIGRATION_1_2
 import com.burixer85.minevera.core.data.local.dao.ProductCacheDao
 import com.burixer85.minevera.core.data.repository.RoomFoodRepository
 import com.burixer85.minevera.core.domain.repository.FoodRepository
@@ -21,7 +22,9 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
-        Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME).build()
+        Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME)
+            .addMigrations(MIGRATION_1_2)
+            .build()
 
     @Provides
     fun provideProductCacheDao(db: AppDatabase): ProductCacheDao = db.productCacheDao()

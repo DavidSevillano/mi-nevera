@@ -2,6 +2,7 @@ package com.burixer85.minevera.core.domain.repository
 
 import com.burixer85.minevera.core.domain.model.ConsumptionOutcome
 import com.burixer85.minevera.core.domain.model.FoodItem
+import com.burixer85.minevera.core.domain.model.KnownProduct
 import com.burixer85.minevera.core.domain.model.MonthlyStats
 import com.burixer85.minevera.core.domain.model.NewFoodItem
 import kotlinx.coroutines.flow.Flow
@@ -21,4 +22,7 @@ interface FoodRepository {
     /** Removes an item added by mistake; it does not count in the stats. */
     suspend fun delete(id: Long)
     fun observeMonthlyStats(month: YearMonth): Flow<MonthlyStats>
+
+    /** Every product saved before (except estimated fresh produce), the most often added first. */
+    fun observeKnownProducts(): Flow<List<KnownProduct>>
 }

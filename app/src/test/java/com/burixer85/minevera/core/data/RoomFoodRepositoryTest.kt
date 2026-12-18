@@ -150,4 +150,38 @@ class RoomFoodRepositoryTest {
 
         assertEquals(MonthlyStats(saved = 2, thrown = 3), repo.observeMonthlyStats(YearMonth.of(2026, 12)).first())
     }
+
+    @Test
+    fun `saved products are remembered, the most added first`() = runTest {
+        repo.saveShopping(listOf(yogurt(1)))
+        repo.saveShopping(listOf(yogurt(1, barcode = "8480000999999", name = "Leche entera")))
+        repo.saveShopping(listOf(yogurt(1, date = jan12.plusDays(3), barcode = "8480000999999", name = "Leche entera")))
+
+        assertEquals(listOf("Leche entera", "Yogur griego"), repo.observeKnownProducts().first().map { it.name })
+    }
+
+    @Test
+    fun `a product stays in my products after it is eaten`() = runTest {
+        repo.saveShopping(listOf(yogurt(1)))
+        val id = repo.observeItems().first().single().id
+
+        repo.consume(id, 1, EATEN)
+
+        assertEquals(listOf("8480000123456"), repo.observeKnownProducts().first().map { it.barcode })
+    }
+
+    @Test
+    fun `a product typed by hand is remembered once by its name`() = runTest {
+        repo.saveShopping(listOf(yogurt(1, barcode = null, name = "Queso de cabra")))
+        repo.saveShopping(listOf(yogurt(1, date = jan12.plusDays(2), barcode = null, name = "queso de cabra ")))
+
+        assertEquals(1, repo.observeKnownProducts().first().size)
+    }
+
+    @Test
+    fun `fresh produce with an estimated date is not remembered`() = runTest {
+        repo.saveShopping(listOf(yogurt(1, barcode = null, name = "Plátanos").copy(dateSource = DateSource.ESTIMATED)))
+
+        assertTrue(repo.observeKnownProducts().first().isEmpty())
+    }
 }

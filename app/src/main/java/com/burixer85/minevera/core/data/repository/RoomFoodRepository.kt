@@ -4,10 +4,14 @@ import androidx.room.withTransaction
 import com.burixer85.minevera.core.data.local.AppDatabase
 import com.burixer85.minevera.core.data.local.entity.ConsumptionEventEntity
 import com.burixer85.minevera.core.data.local.entity.FoodItemEntity
+import com.burixer85.minevera.core.data.local.entity.knownProductKey
+import com.burixer85.minevera.core.data.local.entity.toKnownProduct
 import com.burixer85.minevera.core.data.local.entity.toDomain
 import com.burixer85.minevera.core.data.local.entity.toEntity
 import com.burixer85.minevera.core.domain.model.ConsumptionOutcome
+import com.burixer85.minevera.core.domain.model.DateSource
 import com.burixer85.minevera.core.domain.model.FoodItem
+import com.burixer85.minevera.core.domain.model.KnownProduct
 import com.burixer85.minevera.core.domain.model.MonthlyStats
 import com.burixer85.minevera.core.domain.model.NewFoodItem
 import com.burixer85.minevera.core.domain.monthlyStats
@@ -15,6 +19,7 @@ import com.burixer85.minevera.core.domain.repository.FoodRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Clock
+import java.time.Instant
 import java.time.YearMonth
 import javax.inject.Inject
 
@@ -25,6 +30,7 @@ class RoomFoodRepository @Inject constructor(
 
     private val items = db.foodItemDao()
     private val events = db.consumptionEventDao()
+    private val known = db.knownProductDao()
 
     override fun observeItems(): Flow<List<FoodItem>> =
         items.observeAll().map { list -> list.map { it.toDomain() } }
@@ -43,6 +49,7 @@ class RoomFoodRepository @Inject constructor(
                 } else {
                     this.items.insert(item.toEntity(addedAt = now))
                 }
+                remember(item, now)
             }
         }
     }
@@ -78,4 +85,14 @@ class RoomFoodRepository @Inject constructor(
         emoji = emoji, expiryDate = expiryDate, dateSource = dateSource, location = location,
         quantity = quantity, addedAt = addedAt,
     )
+
+    override fun observeKnownProducts(): Flow<List<KnownProduct>> =
+        known.observeAll().map { list -> list.map { it.toDomain() } }
+
+    /** Adds [item] to "my products", or bumps it; fresh produce with an estimated date has its own picker. */
+    private suspend fun remember(item: NewFoodItem, at: Instant) {
+        if (item.dateSource == DateSource.ESTIMATED) return
+        val previous = known.get(knownProductKey(item.barcode, item.name))
+        known.upsert(item.toKnownProduct(timesAdded = (previous?.timesAdded ?: 0) + 1, at = at))
+    }
 }

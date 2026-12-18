@@ -4,6 +4,7 @@ import com.burixer85.minevera.core.domain.model.ConsumptionEvent
 import com.burixer85.minevera.core.domain.model.ConsumptionOutcome
 import com.burixer85.minevera.core.domain.model.DateSource
 import com.burixer85.minevera.core.domain.model.FoodItem
+import com.burixer85.minevera.core.domain.model.KnownProduct
 import com.burixer85.minevera.core.domain.model.MonthlyStats
 import com.burixer85.minevera.core.domain.model.NewFoodItem
 import com.burixer85.minevera.core.domain.model.StorageLocation
@@ -73,4 +74,8 @@ class FakeFoodRepository(private val clock: Clock) : FoodRepository {
 
     override fun observeMonthlyStats(month: YearMonth): Flow<MonthlyStats> =
         events.map { monthlyStats(it, month, clock.zone) }
+
+    val knownProducts = MutableStateFlow<List<KnownProduct>>(emptyList())
+
+    override fun observeKnownProducts(): Flow<List<KnownProduct>> = knownProducts
 }

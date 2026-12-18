@@ -1,5 +1,6 @@
 package com.burixer85.minevera.scan.presentation
 
+import com.burixer85.minevera.core.domain.model.KnownProduct
 import com.burixer85.minevera.core.domain.model.StorageLocation
 import com.burixer85.minevera.scan.domain.ScannedItem
 
@@ -25,6 +26,7 @@ data class ScanUiState(
     val detectedDateText: String? = null,
     val highlightManualDate: Boolean = false,
     val torchOn: Boolean = false,
+    val knownProducts: List<KnownProduct> = emptyList(),
 )
 
 sealed interface ScanEffect {
