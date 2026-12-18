@@ -79,7 +79,7 @@ class HomeScreenTest {
         show(HomeUiState(isLoading = false, today = today, isEmpty = true))
 
         compose.onNodeWithText("Tu nevera está vacía").assertIsDisplayed()
-        compose.onNodeWithText("Escanear compra").assertIsDisplayed()
+        compose.onNodeWithText("Escanear productos").assertIsDisplayed()
     }
 
     @Test
@@ -87,7 +87,7 @@ class HomeScreenTest {
         var scanned = false
         show(state, onScan = { scanned = true })
 
-        compose.onNodeWithText("Escanear compra").performClick()
+        compose.onNodeWithText("Escanear productos").performClick()
 
         assertTrue(scanned)
     }

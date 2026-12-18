@@ -5,7 +5,7 @@ import java.time.Duration
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** What the "¡Compra guardada!" screen celebrates: units saved, time spent and what to eat first. */
+/** What the "¡Ya está en tu nevera!" screen celebrates: units saved, time spent and what to eat first. */
 data class SaveSummary(val count: Int, val duration: Duration, val firstExpiring: ScannedItem?)
 
 /** Hands the last [SaveSummary] from the review screen to the done screen. */

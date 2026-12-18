@@ -46,10 +46,10 @@
     <string name="home_search_hint">Buscar en la nevera</string>
     <string name="home_no_results">Nada coincide con «%1$s»</string>
     <string name="home_empty_title">Tu nevera está vacía</string>
-    <string name="home_empty_body">Escanea la compra al llegar a casa y te avisaré antes de que caduque nada.</string>
+    <string name="home_empty_body">Escanea lo que tienes en la nevera o lo que vas a guardar y te avisaré antes de que caduque nada.</string>
     <string name="home_load_sample">Cargar datos de ejemplo</string>
     <string name="mark_eaten">Marcar como gastado</string>
-    <string name="scan_shopping">Escanear compra</string>
+    <string name="scan_shopping">Escanear productos</string>
 
     <!-- Common -->
     <string name="action_ok">Aceptar</string>
@@ -66,7 +66,7 @@
     <string name="date_source_estimated">Estimada para producto fresco</string>
 
     <!-- Scan -->
-    <string name="scan_mode">Modo compra</string>
+    <string name="scan_mode">Escanear productos</string>
     <string name="scan_close">Cerrar</string>
     <string name="scan_torch">Linterna</string>
     <string name="scan_step_product">Producto</string>
@@ -77,7 +77,7 @@
     <string name="scan_no_date">Sin fecha</string>
     <string name="scan_manual_date">Fecha a mano</string>
     <string name="scan_finish">Terminar (%d)</string>
-    <string name="scan_in_this_shopping">En esta compra</string>
+    <string name="scan_in_this_shopping">Escaneados</string>
     <string name="scan_plus_one">Sumar una unidad</string>
     <string name="scan_cancel_product">Descartar este producto</string>
     <string name="scan_use_date">Usar esta fecha</string>
@@ -108,18 +108,18 @@
 
     <!-- Review -->
     <string name="review_before_saving">Antes de guardar</string>
-    <string name="review_title">Revisa tu compra</string>
+    <string name="review_title">Revisa los productos</string>
     <string name="review_hint">Toca una fecha para cambiarla, o un producto para editarlo.</string>
     <string name="review_check_date">¿Es esta la fecha?</string>
     <string name="review_estimated">Sin fecha · estimada</string>
-    <string name="review_remove">Quitar de la compra</string>
+    <string name="review_remove">Quitar de la lista</string>
     <plurals name="review_save">
         <item quantity="one">Guardar %d producto</item>
         <item quantity="other">Guardar %d productos</item>
     </plurals>
 
     <!-- Done -->
-    <string name="done_title">¡Compra guardada!</string>
+    <string name="done_title">¡Ya está en tu nevera!</string>
     <plurals name="done_count">
         <item quantity="one">%1$d producto en %2$s</item>
         <item quantity="other">%1$d productos en %2$s</item>

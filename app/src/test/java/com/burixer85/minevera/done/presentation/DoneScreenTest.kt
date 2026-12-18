@@ -34,7 +34,7 @@ class DoneScreenTest {
             }
         }
 
-        compose.onNodeWithText("¡Compra guardada!").assertIsDisplayed()
+        compose.onNodeWithText("¡Ya está en tu nevera!").assertIsDisplayed()
         compose.onNodeWithText("6 productos en 1 min 40 s").assertIsDisplayed()
         compose.onNodeWithText("23").assertIsDisplayed()
         compose.onNodeWithText("salvados este mes").assertIsDisplayed()

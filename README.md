@@ -1,6 +1,6 @@
 # Mi Nevera 🧊
 
-**Mi Nevera** is a native Android app that keeps track of what's in your fridge and when it expires. You get home from the supermarket, open *shopping mode* and point the camera at each product: it reads the barcode, then the printed expiry date, and moves on to the next one by itself. No typing, no adding products one by one. The home screen then tells you what to eat first, and a daily reminder warns you before anything goes off.
+**Mi Nevera** is a native Android app that keeps track of what's in your fridge and when it expires. Open the scanner and point the camera at each product you have, or are about to put away: it reads the barcode, then the printed expiry date, and moves on to the next one by itself. No typing, no adding products one by one. The home screen then tells you what to eat first, and a daily reminder warns you before anything goes off.
 
 [![CI](https://github.com/DavidSevillano/MiNevera/actions/workflows/ci.yml/badge.svg)](https://github.com/DavidSevillano/MiNevera/actions/workflows/ci.yml)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-blue?logo=kotlin)
@@ -12,15 +12,15 @@
 
 ## 📱 Screenshots
 
-| Home | Shopping mode | Review | Saved |
+| Home | Scanning | Review | Saved |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/home.png" width="200" alt="Home screen grouped by urgency"/> | <img src="docs/screenshots/scan.png" width="200" alt="Shopping mode reading an expiry date"/> | <img src="docs/screenshots/review.png" width="200" alt="Review before saving"/> | <img src="docs/screenshots/done.png" width="200" alt="Shopping saved summary"/> |
+| <img src="docs/screenshots/home.png" width="200" alt="Home screen grouped by urgency"/> | <img src="docs/screenshots/scan.png" width="200" alt="Scanner reading an expiry date"/> | <img src="docs/screenshots/review.png" width="200" alt="Review before saving"/> | <img src="docs/screenshots/done.png" width="200" alt="Products saved summary"/> |
 
 ---
 
 ## ✨ Features
 
-- 📷 **Shopping mode:** the camera stays open the whole time. Barcode first, then the expiry date, then the next product. A tray at the bottom shows what you have scanned so far.
+- 📷 **Batch scanning:** the camera stays open the whole time. Barcode first, then the expiry date, then the next product. A tray at the bottom shows what you have scanned so far.
 - 🔢 **One item with a quantity:** four identical yogurts are one row with `×4`. Tap **+1** instead of scanning the same thing again; the same barcode left in front of the camera is never counted twice.
 - 🥬 **Fresh food without a date:** pick it from a grid (lettuce, chicken, bread…) and it gets a sensible estimated date you can change later.
 - ✅ **Review before saving:** every product in one list. Only the dates the app is not sure about are highlighted in amber.
@@ -33,7 +33,7 @@
 
 ## 🔍 How the expiry date is read
 
-Reading a date from a curved yoghurt lid under supermarket lighting is the hard part, so it is done in three steps, all on the device:
+Reading a date from a curved yoghurt lid under kitchen lighting is the hard part, so it is done in three steps, all on the device:
 
 1. **ML Kit text recognition** returns the lines of text in each camera frame.
 2. **`ExpiryDateParser`** finds every date in those lines (`12/01/27`, `12.01.2027`, `12 ENE 2027`, `01/2027`…), fixes common OCR mistakes (`O`→`0`, `I`→`1`…), and throws away anything that looks like a **lot number** or a **production date** (`LOTE`, `ENV.`, `FAB.`…). Dates next to words like `CAD` or `CONSUMIR PREFERENTEMENTE` win. If it is still unsure, the date is marked as *low confidence* and the review screen asks you to check it.
@@ -61,8 +61,8 @@ com.burixer85.minevera
 ├── home/        list grouped by urgency, search and location filters
 ├── detail/      edit a product, mark it as eaten or thrown away
 ├── scan/        camera, ML Kit analyzer, date parser, frame consensus, Open Food Facts lookup
-├── review/      confirm the whole shopping before saving
-├── done/        "shopping saved" summary and monthly stats
+├── review/      confirm every scanned product before saving
+├── done/        "saved" summary and monthly stats
 ├── reminders/   WorkManager daily reminder and notification time
 └── navigation/  type-safe routes with Navigation Compose
 ```
@@ -84,7 +84,7 @@ com.burixer85.minevera
 
 ## 🧪 Tests
 
-129 unit and UI tests run on the JVM, no emulator needed:
+133 unit and UI tests run on the JVM, no emulator needed:
 
 ```bash
 ./gradlew testDebugUnitTest
