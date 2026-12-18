@@ -97,6 +97,13 @@
     <string name="scan_in_this_shopping">Escaneados</string>
     <string name="scan_plus_one">Sumar una unidad</string>
     <string name="scan_other_date">Otra fecha</string>
+    <plurals name="scan_left_title">
+        <item quantity="one">Tienes %d producto sin guardar</item>
+        <item quantity="other">Tienes %d productos sin guardar</item>
+    </plurals>
+    <string name="scan_left_body">Los escaneaste la última vez y no llegaste a guardarlos.</string>
+    <string name="scan_left_go_on">Seguir con ellos</string>
+    <string name="scan_left_start_over">Empezar de cero</string>
     <string name="scan_cancel_product">Descartar este producto</string>
     <string name="scan_use_date">Usar esta fecha</string>
     <string name="scan_my_products">Elegir de mis productos</string>

@@ -62,7 +62,8 @@ class ScanViewModel @Inject constructor(
     private var lastDetected: ParsedDate? = null
 
     init {
-        if (store.items.value.isEmpty()) store.start()
+        val left = store.items.value.size
+        if (left == 0) store.start() else _state.update { it.copy(leftFromLastTime = left) }
         viewModelScope.launch {
             store.items.collect { items ->
                 _state.update {
@@ -105,7 +106,7 @@ class ScanViewModel @Inject constructor(
         startDateStep(
             CurrentProduct(
                 barcode = barcode, name = "", brand = null, imageUrl = null, packageSize = null,
-                emoji = DEFAULT_PRODUCT_EMOJI, location = StorageLocation.FRIDGE, loading = true,
+                emoji = DEFAULT_PRODUCT_EMOJI, location = LOADING_LOCATION, loading = true,
             ),
         )
         viewModelScope.launch { applyLookup(barcode, lookup.lookup(barcode)) }
@@ -202,6 +203,13 @@ class ScanViewModel @Inject constructor(
 
     fun onPlusOne() = store.incrementLast()
 
+    fun onGoOnWithLastTime() = _state.update { it.copy(leftFromLastTime = 0) }
+
+    fun onStartOver() {
+        store.start()
+        _state.update { it.copy(leftFromLastTime = 0) }
+    }
+
     /** Another unit of the last product with a date of its own: only that date is left to scan. */
     fun onOtherDate() {
         if (_state.value.step != ScanStep.PRODUCT) return
@@ -261,12 +269,14 @@ class ScanViewModel @Inject constructor(
             return
         }
         // The date was read before the lookup answered: complete the item already in the session.
+        // Its place is only suggested while it is still the one given while loading: it may have been changed since.
         if (info == null) return
         store.items.value.lastOrNull { it.barcode == barcode && it.name.isBlank() }?.let { item ->
             store.update(
                 item.copy(
                     name = info.name.orEmpty(), brand = info.brand, imageUrl = info.imageUrl,
-                    packageSize = info.packageSize, emoji = info.emoji, location = info.suggestedLocation,
+                    packageSize = info.packageSize, emoji = info.emoji,
+                    location = if (item.location == LOADING_LOCATION) info.suggestedLocation else item.location,
                 ),
             )
         }
@@ -284,6 +294,7 @@ class ScanViewModel @Inject constructor(
         }
 
     private companion object {
+        val LOADING_LOCATION = StorageLocation.FRIDGE
         const val FRAMES_TO_CONFIRM = 3
         const val HIGHLIGHT_MANUAL_AFTER_MS = 4_000L
         const val BARCODE_GONE_MS = 1_000L

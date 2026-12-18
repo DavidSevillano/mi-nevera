@@ -55,6 +55,8 @@ class ScanScreenTest {
         permissionGranted: Boolean = true,
         onPlusOne: () -> Unit = {},
         onOtherDate: () -> Unit = {},
+        onGoOnWithLastTime: () -> Unit = {},
+        onStartOver: () -> Unit = {},
         onCancelProduct: () -> Unit = {},
         onAcceptDetectedDate: () -> Unit = {},
         onKnownProductPicked: (KnownProduct) -> Unit = {},
@@ -75,6 +77,8 @@ class ScanScreenTest {
                 onManualEntry = { _, _, _ -> },
                 onPlusOne = onPlusOne,
                 onOtherDate = onOtherDate,
+                onGoOnWithLastTime = onGoOnWithLastTime,
+                onStartOver = onStartOver,
                 onCancelProduct = onCancelProduct,
                 onAcceptDetectedDate = onAcceptDetectedDate,
                 onKnownProductPicked = onKnownProductPicked,
@@ -109,6 +113,25 @@ class ScanScreenTest {
         compose.onNodeWithContentDescription("Sumar una unidad").performClick()
 
         assertEquals(1, plus)
+    }
+
+    @Test
+    fun `products left from last time offer to go on or start over`() {
+        var startedOver = 0
+        show(ScanUiState(leftFromLastTime = 3, sessionCount = 3), onStartOver = { startedOver++ })
+
+        compose.onNodeWithText("Tienes 3 productos sin guardar").assertIsDisplayed()
+        compose.onNodeWithText("Seguir con ellos").assertIsDisplayed()
+        compose.onNodeWithText("Empezar de cero").performClick()
+
+        assertEquals(1, startedOver)
+    }
+
+    @Test
+    fun `nothing left from last time asks nothing`() {
+        show(ScanUiState())
+
+        compose.onNodeWithText("Empezar de cero").assertDoesNotExist()
     }
 
     @Test

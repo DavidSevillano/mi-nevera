@@ -10,6 +10,7 @@ import com.burixer85.minevera.scan.domain.ExpiryDateParser
 import com.burixer85.minevera.scan.domain.FreshProduce
 import com.burixer85.minevera.scan.domain.ProductInfo
 import com.burixer85.minevera.scan.domain.ProductLookup
+import com.burixer85.minevera.scan.domain.ScannedItem
 import com.burixer85.minevera.scan.domain.ShoppingSessionStore
 import com.burixer85.minevera.scan.domain.SessionFile
 import com.burixer85.minevera.testing.FakeFoodRepository
@@ -67,6 +68,60 @@ class ScanViewModelTest {
         runCurrent()
     }
 
+    private fun leftover(name: String) = ScannedItem(
+        tempId = 0, barcode = null, name = name, brand = null, imageUrl = null, packageSize = null, emoji = "🥛",
+        expiryDate = today.plusDays(3), dateSource = DateSource.MANUAL, confidence = Confidence.HIGH,
+        location = StorageLocation.FRIDGE, quantity = 1,
+    )
+
+    @Test
+    fun `products left from last time ask whether to go on or start over`() = runTest {
+        store.start()
+        store.add(leftover("Leche"))
+        store.add(leftover("Pan"))
+
+        val vm = viewModel()
+        runCurrent()
+
+        assertEquals(2, vm.state.value.leftFromLastTime)
+    }
+
+    @Test
+    fun `going on keeps the products left from last time`() = runTest {
+        store.start()
+        store.add(leftover("Leche"))
+        val vm = viewModel()
+        runCurrent()
+
+        vm.onGoOnWithLastTime()
+
+        assertEquals(0, vm.state.value.leftFromLastTime)
+        assertEquals(listOf("Leche"), store.items.value.map { it.name })
+    }
+
+    @Test
+    fun `starting over drops the products left from last time`() = runTest {
+        store.start()
+        store.add(leftover("Leche"))
+        val vm = viewModel()
+        runCurrent()
+
+        vm.onStartOver()
+        runCurrent()
+
+        assertEquals(0, vm.state.value.leftFromLastTime)
+        assertTrue(store.items.value.isEmpty())
+        assertEquals(0, vm.state.value.sessionCount)
+    }
+
+    @Test
+    fun `a fresh scan asks nothing`() = runTest {
+        val vm = viewModel()
+        runCurrent()
+
+        assertEquals(0, vm.state.value.leftFromLastTime)
+    }
+
     @Test
     fun `three equal barcode frames confirm the product and move to date step`() = runTest {
         lookup.products[MILK] = milk
@@ -116,6 +171,22 @@ class ScanViewModelTest {
         advanceTimeBy(4_001)
 
         assertEquals("Leche entera", store.items.value.single().name)
+    }
+
+    @Test
+    fun `a slow lookup keeps the place chosen while it was loading`() = runTest {
+        lookup.products[MILK] = milk
+        lookup.delayMs = 4_000
+        val vm = viewModel()
+        scanBarcode(vm, MILK)
+        readDate(vm, "25/12/2026")
+        store.update(store.items.value.single().copy(location = StorageLocation.FREEZER))
+
+        advanceTimeBy(4_001)
+
+        val item = store.items.value.single()
+        assertEquals("Leche entera", item.name)
+        assertEquals(StorageLocation.FREEZER, item.location)
     }
 
     @Test

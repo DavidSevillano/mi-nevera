@@ -27,6 +27,8 @@ data class ScanUiState(
     val highlightManualDate: Boolean = false,
     val torchOn: Boolean = false,
     val knownProducts: List<KnownProduct> = emptyList(),
+    /** Products scanned last time and never saved: the screen asks whether to go on with them or start over. */
+    val leftFromLastTime: Int = 0,
 )
 
 sealed interface ScanEffect {

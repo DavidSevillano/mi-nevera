@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FlashOff
 import androidx.compose.material.icons.rounded.FlashOn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,6 +57,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -72,6 +74,7 @@ import com.burixer85.minevera.core.presentation.component.ExpiryDatePickerDialog
 import com.burixer85.minevera.core.presentation.component.PrimaryButton
 import com.burixer85.minevera.core.presentation.theme.AppColors
 import com.burixer85.minevera.core.presentation.theme.AppType
+import com.burixer85.minevera.core.presentation.theme.LightPalette
 import com.burixer85.minevera.core.presentation.theme.bold
 import com.burixer85.minevera.core.presentation.theme.tabular
 import com.burixer85.minevera.scan.domain.FreshProduce
@@ -150,6 +153,8 @@ fun ScanRoute(
         onManualEntry = viewModel::onManualEntry,
         onPlusOne = viewModel::onPlusOne,
         onOtherDate = viewModel::onOtherDate,
+        onGoOnWithLastTime = viewModel::onGoOnWithLastTime,
+        onStartOver = viewModel::onStartOver,
         onCancelProduct = viewModel::onCancelProduct,
         onAcceptDetectedDate = viewModel::onAcceptDetectedDate,
         onKnownProductPicked = viewModel::onKnownProductPicked,
@@ -175,6 +180,8 @@ fun ScanScreen(
     onManualEntry: (String, LocalDate, StorageLocation) -> Unit,
     onPlusOne: () -> Unit,
     onOtherDate: () -> Unit,
+    onGoOnWithLastTime: () -> Unit,
+    onStartOver: () -> Unit,
     onCancelProduct: () -> Unit,
     onAcceptDetectedDate: () -> Unit,
     onKnownProductPicked: (KnownProduct) -> Unit,
@@ -186,7 +193,7 @@ fun ScanScreen(
     var showManualEntry by remember { mutableStateOf(false) }
     var pickingDate by remember { mutableStateOf(false) }
     var showKnownProducts by remember { mutableStateOf(false) }
-    val dialogOpen = showFreshPicker || showManualEntry || pickingDate || showKnownProducts
+    val dialogOpen = showFreshPicker || showManualEntry || pickingDate || showKnownProducts || state.leftFromLastTime > 0
     LaunchedEffect(dialogOpen) { onPaused(dialogOpen) }
 
     Box(Modifier.fillMaxSize().background(CameraBackground)) {
@@ -237,7 +244,8 @@ fun ScanScreen(
                         onClick = { showKnownProducts = true },
                         shape = RoundedCornerShape(24.dp),
                         color = Color.White,
-                        contentColor = AppColors.Ink,
+                        contentColor = LightPalette.ink, // always on the dark camera, in light and dark mode
+
                         modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp),
                     ) {
                         Row(
@@ -310,6 +318,27 @@ fun ScanScreen(
     }
     if (pickingDate) {
         ExpiryDatePickerDialog(today, onPick = onManualDate, onDismiss = { pickingDate = false })
+    }
+    if (state.leftFromLastTime > 0) {
+        // Closing the dialog any other way keeps them: nothing scanned is lost by accident.
+        AlertDialog(
+            onDismissRequest = onGoOnWithLastTime,
+            title = {
+                Text(
+                    pluralStringResource(R.plurals.scan_left_title, state.leftFromLastTime, state.leftFromLastTime),
+                    style = AppType.Title17,
+                )
+            },
+            text = { Text(stringResource(R.string.scan_left_body), style = AppType.Body14) },
+            confirmButton = {
+                TextButton(onClick = onGoOnWithLastTime) { Text(stringResource(R.string.scan_left_go_on)) }
+            },
+            dismissButton = {
+                TextButton(onClick = onStartOver) {
+                    Text(stringResource(R.string.scan_left_start_over), color = AppColors.Danger)
+                }
+            },
+        )
     }
 }
 
