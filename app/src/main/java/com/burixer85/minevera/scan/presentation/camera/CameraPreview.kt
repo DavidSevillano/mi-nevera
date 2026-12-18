@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.util.concurrent.Executors
 
@@ -40,7 +41,9 @@ fun CameraPreview(analyzer: ImageAnalysis.Analyzer, torchOn: Boolean, modifier: 
         val executor = Executors.newSingleThreadExecutor()
         val providerFuture = ProcessCameraProvider.getInstance(context)
         var provider: ProcessCameraProvider? = null
+        var disposed = false
         providerFuture.addListener({
+            if (!canBindCamera(disposed, lifecycleOwner.lifecycle.currentState)) return@addListener
             val cameraProvider = providerFuture.get().also { provider = it }
             val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
             val analysis = ImageAnalysis.Builder()
@@ -62,6 +65,7 @@ fun CameraPreview(analyzer: ImageAnalysis.Analyzer, torchOn: Boolean, modifier: 
         }, ContextCompat.getMainExecutor(context))
 
         onDispose {
+            disposed = true
             provider?.unbindAll()
             camera = null
             executor.shutdown()
@@ -74,3 +78,7 @@ fun CameraPreview(analyzer: ImageAnalysis.Analyzer, torchOn: Boolean, modifier: 
 
     AndroidView(factory = { previewView }, modifier = modifier)
 }
+
+/** The camera provider answers asynchronously: by then the preview may have left the screen. */
+internal fun canBindCamera(disposed: Boolean, state: Lifecycle.State): Boolean =
+    !disposed && state != Lifecycle.State.DESTROYED
