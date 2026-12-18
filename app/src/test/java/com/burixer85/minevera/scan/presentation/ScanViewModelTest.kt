@@ -236,16 +236,34 @@ class ScanViewModelTest {
     }
 
     @Test
-    fun `same barcode after it leaves the camera starts a new product`() = runTest {
+    fun `a product already scanned is not added again when it comes back into view`() = runTest {
         val vm = viewModel()
         scanBarcode(vm, MILK)
         vm.onManualDate(today.plusDays(5))
         runCurrent()
 
-        advanceTimeBy(1_100)
+        advanceTimeBy(5_000)
         scanBarcode(vm, MILK)
 
-        assertEquals(ScanStep.DATE, vm.state.value.step)
+        assertEquals(ScanStep.PRODUCT, vm.state.value.step)
+        assertEquals(1, store.items.value.size)
+    }
+
+    @Test
+    fun `a stray code next to an earlier product is ignored`() = runTest {
+        val vm = viewModel()
+        scanBarcode(vm, MILK)
+        vm.onManualDate(today.plusDays(5))
+        scanBarcode(vm, UNKNOWN)
+        vm.onManualDate(today.plusDays(9))
+        runCurrent()
+        advanceTimeBy(5_000)
+
+        repeat(5) { vm.onBarcodes(listOf(STRAY_EAN8, MILK)) }
+        runCurrent()
+
+        assertEquals(ScanStep.PRODUCT, vm.state.value.step)
+        assertEquals(2, store.items.value.size)
     }
 
     @Test
