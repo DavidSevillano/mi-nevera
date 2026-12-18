@@ -142,6 +142,8 @@ fun ScanRoute(
         onFreshPicked = viewModel::onFreshPicked,
         onManualEntry = viewModel::onManualEntry,
         onPlusOne = viewModel::onPlusOne,
+        onCancelProduct = viewModel::onCancelProduct,
+        onPaused = viewModel::onPaused,
         onFinish = viewModel::onFinish,
         cameraContent = { CameraPreview(analyzer, state.torchOn, Modifier.fillMaxSize()) },
     )
@@ -162,12 +164,16 @@ fun ScanScreen(
     onFreshPicked: (FreshProduce, String) -> Unit,
     onManualEntry: (String, LocalDate, StorageLocation) -> Unit,
     onPlusOne: () -> Unit,
+    onCancelProduct: () -> Unit,
+    onPaused: (Boolean) -> Unit,
     onFinish: () -> Unit,
     cameraContent: @Composable () -> Unit,
 ) {
     var showFreshPicker by remember { mutableStateOf(false) }
     var showManualEntry by remember { mutableStateOf(false) }
     var pickingDate by remember { mutableStateOf(false) }
+    val dialogOpen = showFreshPicker || showManualEntry || pickingDate
+    LaunchedEffect(dialogOpen) { onPaused(dialogOpen) }
 
     Box(Modifier.fillMaxSize().background(CameraBackground)) {
         if (permissionGranted) cameraContent()
@@ -226,6 +232,7 @@ fun ScanScreen(
                 state = state,
                 onManualName = onManualName,
                 onPlusOne = onPlusOne,
+                onCancelProduct = onCancelProduct,
                 onNoDate = { showFreshPicker = true },
                 onManualDate = { pickingDate = true },
                 onFinish = onFinish,

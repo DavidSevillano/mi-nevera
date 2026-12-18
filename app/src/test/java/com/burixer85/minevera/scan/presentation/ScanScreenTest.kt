@@ -42,6 +42,7 @@ class ScanScreenTest {
         state: ScanUiState,
         permissionGranted: Boolean = true,
         onPlusOne: () -> Unit = {},
+        onCancelProduct: () -> Unit = {},
     ) = compose.setContent {
         MiNeveraTheme {
             ScanScreen(
@@ -58,6 +59,8 @@ class ScanScreenTest {
                 onFreshPicked = { _, _ -> },
                 onManualEntry = { _, _, _ -> },
                 onPlusOne = onPlusOne,
+                onCancelProduct = onCancelProduct,
+                onPaused = {},
                 onFinish = {},
                 cameraContent = {},
             )
@@ -98,6 +101,16 @@ class ScanScreenTest {
         compose.onNodeWithText("Añadir a mano").performClick()
 
         compose.onNodeWithTag("manual-entry-sheet").assertIsDisplayed()
+    }
+
+    @Test
+    fun `date step lets the user drop the product`() {
+        var cancelled = 0
+        show(ScanUiState(step = ScanStep.DATE, current = current("Leche")), onCancelProduct = { cancelled++ })
+
+        compose.onNodeWithContentDescription("Descartar este producto").performClick()
+
+        assertEquals(1, cancelled)
     }
 
     @Test

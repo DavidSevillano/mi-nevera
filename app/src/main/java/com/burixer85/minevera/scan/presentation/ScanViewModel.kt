@@ -54,6 +54,7 @@ class ScanViewModel @Inject constructor(
     private var coolingBarcode: String? = null
     private var cooldownJob: Job? = null
     private var highlightJob: Job? = null
+    private var paused = false
 
     init {
         if (store.items.value.isEmpty()) store.start()
@@ -73,7 +74,12 @@ class ScanViewModel @Inject constructor(
     private val today: LocalDate get() = LocalDate.now(clock)
 
     fun onBarcode(raw: String) {
-        if (_state.value.step != ScanStep.PRODUCT || raw == coolingBarcode) return
+        if (paused || _state.value.step != ScanStep.PRODUCT) return
+        if (raw == coolingBarcode) {
+            // Still in front of the camera: keep ignoring it until it has been out of view for a moment.
+            startCooldown(raw)
+            return
+        }
         val barcode = barcodeFilter.offer(raw) ?: return
 
         dateFilter.reset()
@@ -97,7 +103,7 @@ class ScanViewModel @Inject constructor(
     }
 
     fun onTextLines(lines: List<String>) {
-        if (_state.value.step != ScanStep.DATE) return
+        if (paused || _state.value.step != ScanStep.DATE) return
         val parsed = parser.parse(lines, today)
         if (parsed != null) _state.update { it.copy(detectedDateText = parsed.date.shortLabel()) }
         val date = dateFilter.offer(parsed?.date) ?: return
@@ -139,6 +145,18 @@ class ScanViewModel @Inject constructor(
         _effects.trySend(ScanEffect.Haptic)
     }
 
+    /** Drops the product being dated, e.g. a wrong barcode, without adding anything. */
+    fun onCancelProduct() {
+        val current = _state.value.current ?: return
+        backToProductStep()
+        current.barcode?.let(::startCooldown)
+    }
+
+    /** Stops reading frames while a dialog or sheet covers the camera. */
+    fun onPaused(paused: Boolean) {
+        this.paused = paused
+    }
+
     fun onPlusOne() = store.incrementLast()
 
     fun onToggleTorch() = _state.update { it.copy(torchOn = !it.torchOn) }
@@ -159,15 +177,23 @@ class ScanViewModel @Inject constructor(
         )
         _effects.trySend(ScanEffect.Haptic)
 
+        backToProductStep()
+        current.barcode?.let(::startCooldown)
+    }
+
+    private fun backToProductStep() {
         highlightJob?.cancel()
         barcodeFilter.reset()
         dateFilter.reset()
         _state.update { it.copy(step = ScanStep.PRODUCT, current = null, detectedDateText = null, highlightManualDate = false) }
+    }
 
-        coolingBarcode = current.barcode
+    /** Ignores [barcode] until it has been out of view for [BARCODE_GONE_MS]; each new sighting restarts the wait. */
+    private fun startCooldown(barcode: String) {
+        coolingBarcode = barcode
         cooldownJob?.cancel()
         cooldownJob = viewModelScope.launch {
-            delay(SAME_BARCODE_COOLDOWN_MS)
+            delay(BARCODE_GONE_MS)
             coolingBarcode = null
         }
     }
@@ -204,7 +230,7 @@ class ScanViewModel @Inject constructor(
     private companion object {
         const val FRAMES_TO_CONFIRM = 3
         const val HIGHLIGHT_MANUAL_AFTER_MS = 4_000L
-        const val SAME_BARCODE_COOLDOWN_MS = 3_000L
+        const val BARCODE_GONE_MS = 1_000L
         const val MAX_THUMBS = 5
     }
 }

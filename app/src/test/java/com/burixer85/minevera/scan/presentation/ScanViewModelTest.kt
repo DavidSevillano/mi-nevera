@@ -152,13 +152,13 @@ class ScanViewModelTest {
     }
 
     @Test
-    fun `same barcode right after adding is ignored for three seconds`() = runTest {
+    fun `same barcode right after adding is ignored`() = runTest {
         val vm = viewModel()
         scanBarcode(vm, MILK)
         vm.onManualDate(today.plusDays(5))
         runCurrent()
 
-        advanceTimeBy(1_000)
+        advanceTimeBy(500)
         scanBarcode(vm, MILK)
 
         assertEquals(ScanStep.PRODUCT, vm.state.value.step)
@@ -166,16 +166,59 @@ class ScanViewModelTest {
     }
 
     @Test
-    fun `same barcode after cooldown starts a new product`() = runTest {
+    fun `same barcode held in front of the camera is never added twice`() = runTest {
         val vm = viewModel()
         scanBarcode(vm, MILK)
         vm.onManualDate(today.plusDays(5))
         runCurrent()
 
-        advanceTimeBy(3_001)
+        repeat(30) {
+            vm.onBarcode(MILK)
+            advanceTimeBy(200)
+        }
+
+        assertEquals(ScanStep.PRODUCT, vm.state.value.step)
+        assertEquals(1, store.items.value.size)
+    }
+
+    @Test
+    fun `same barcode after it leaves the camera starts a new product`() = runTest {
+        val vm = viewModel()
+        scanBarcode(vm, MILK)
+        vm.onManualDate(today.plusDays(5))
+        runCurrent()
+
+        advanceTimeBy(1_100)
         scanBarcode(vm, MILK)
 
         assertEquals(ScanStep.DATE, vm.state.value.step)
+    }
+
+    @Test
+    fun `cancel in date step drops the product without adding it`() = runTest {
+        val vm = viewModel()
+        scanBarcode(vm, MILK)
+
+        vm.onCancelProduct()
+        scanBarcode(vm, MILK)
+
+        assertEquals(ScanStep.PRODUCT, vm.state.value.step)
+        assertNull(vm.state.value.current)
+        assertTrue(store.items.value.isEmpty())
+    }
+
+    @Test
+    fun `frames are ignored while a dialog is open`() = runTest {
+        val vm = viewModel()
+        scanBarcode(vm, MILK)
+        vm.onPaused(true)
+
+        readDate(vm, "25/12/2026")
+
+        assertTrue(store.items.value.isEmpty())
+        vm.onPaused(false)
+        readDate(vm, "25/12/2026")
+        assertEquals(1, store.items.value.size)
     }
 
     @Test

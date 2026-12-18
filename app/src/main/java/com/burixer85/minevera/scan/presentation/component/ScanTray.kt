@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -50,6 +54,7 @@ fun ScanTray(
     state: ScanUiState,
     onManualName: (String) -> Unit,
     onPlusOne: () -> Unit,
+    onCancelProduct: () -> Unit,
     onNoDate: () -> Unit,
     onManualDate: () -> Unit,
     onFinish: () -> Unit,
@@ -58,7 +63,7 @@ fun ScanTray(
     Column(modifier.fillMaxWidth().card(radius = 28.dp, elevation = 0.dp).padding(16.dp)) {
         val current = state.current
         when {
-            current != null -> CurrentRow(current, onManualName)
+            current != null -> CurrentRow(current, onManualName, onCancelProduct)
             state.lastAdded != null -> LastAddedRow(state.lastAdded, onPlusOne)
             else -> Text(
                 stringResource(R.string.scan_first_product),
@@ -111,7 +116,7 @@ fun ScanTray(
 }
 
 @Composable
-private fun CurrentRow(current: CurrentProduct, onManualName: (String) -> Unit) {
+private fun CurrentRow(current: CurrentProduct, onManualName: (String) -> Unit, onCancel: () -> Unit) {
     var editing by remember(current.barcode) { mutableStateOf(false) }
     val showField = !current.loading && (editing || current.name.isBlank())
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
@@ -141,6 +146,10 @@ private fun CurrentRow(current: CurrentProduct, onManualName: (String) -> Unit) 
             if (!showField) {
                 Text(stringResource(R.string.scan_now_date), style = AppType.Label12, color = AppColors.Ink60)
             }
+        }
+        Spacer(Modifier.size(8.dp))
+        IconButton(onClick = onCancel, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.Rounded.Close, stringResource(R.string.scan_cancel_product), tint = AppColors.Ink60)
         }
     }
 }
