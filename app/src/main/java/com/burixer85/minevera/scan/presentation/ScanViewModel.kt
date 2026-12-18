@@ -1,0 +1,197 @@
+package com.burixer85.minevera.scan.presentation
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.burixer85.minevera.core.domain.model.DateSource
+import com.burixer85.minevera.core.domain.model.StorageLocation
+import com.burixer85.minevera.core.presentation.component.shortLabel
+import com.burixer85.minevera.scan.data.DEFAULT_PRODUCT_EMOJI
+import com.burixer85.minevera.scan.domain.Confidence
+import com.burixer85.minevera.scan.domain.ConsensusFilter
+import com.burixer85.minevera.scan.domain.ExpiryDateParser
+import com.burixer85.minevera.scan.domain.FreshProduce
+import com.burixer85.minevera.scan.domain.ProductInfo
+import com.burixer85.minevera.scan.domain.ProductLookup
+import com.burixer85.minevera.scan.domain.ScannedItem
+import com.burixer85.minevera.scan.domain.ShoppingSessionStore
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Clock
+import java.time.LocalDate
+import javax.inject.Inject
+
+/**
+ * Drives the shopping scan: first a barcode (confirmed on three frames), then its expiry date,
+ * then back to the next product. Nothing waits on the network: the product lookup fills in
+ * the name whenever it answers, even if the date was already read.
+ */
+@HiltViewModel
+class ScanViewModel @Inject constructor(
+    private val parser: ExpiryDateParser,
+    private val lookup: ProductLookup,
+    private val store: ShoppingSessionStore,
+    private val clock: Clock,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(ScanUiState())
+    val state: StateFlow<ScanUiState> = _state.asStateFlow()
+
+    private val _effects = Channel<ScanEffect>(Channel.BUFFERED)
+    val effects: Flow<ScanEffect> = _effects.receiveAsFlow()
+
+    private val barcodeFilter = ConsensusFilter<String>(FRAMES_TO_CONFIRM)
+    private val dateFilter = ConsensusFilter<LocalDate>(FRAMES_TO_CONFIRM)
+
+    private var coolingBarcode: String? = null
+    private var cooldownJob: Job? = null
+    private var highlightJob: Job? = null
+
+    init {
+        if (store.items.value.isEmpty()) store.start()
+        viewModelScope.launch {
+            store.items.collect { items ->
+                _state.update {
+                    it.copy(
+                        lastAdded = items.lastOrNull(),
+                        sessionThumbs = items.takeLast(MAX_THUMBS).map(ScannedItem::emoji),
+                        sessionCount = items.size,
+                    )
+                }
+            }
+        }
+    }
+
+    private val today: LocalDate get() = LocalDate.now(clock)
+
+    fun onBarcode(raw: String) {
+        if (_state.value.step != ScanStep.PRODUCT || raw == coolingBarcode) return
+        val barcode = barcodeFilter.offer(raw) ?: return
+
+        dateFilter.reset()
+        _state.update {
+            it.copy(
+                step = ScanStep.DATE,
+                current = CurrentProduct(
+                    barcode = barcode, name = "", brand = null, imageUrl = null, packageSize = null,
+                    emoji = DEFAULT_PRODUCT_EMOJI, location = StorageLocation.FRIDGE, loading = true,
+                ),
+                detectedDateText = null,
+                highlightManualDate = false,
+            )
+        }
+        highlightJob?.cancel()
+        highlightJob = viewModelScope.launch {
+            delay(HIGHLIGHT_MANUAL_AFTER_MS)
+            _state.update { if (it.step == ScanStep.DATE) it.copy(highlightManualDate = true) else it }
+        }
+        viewModelScope.launch { applyLookup(barcode, lookup.lookup(barcode)) }
+    }
+
+    fun onTextLines(lines: List<String>) {
+        if (_state.value.step != ScanStep.DATE) return
+        val parsed = parser.parse(lines, today)
+        if (parsed != null) _state.update { it.copy(detectedDateText = parsed.date.shortLabel()) }
+        val date = dateFilter.offer(parsed?.date) ?: return
+        addCurrent(date, DateSource.SCANNED, parsed!!.confidence)
+    }
+
+    fun onManualDate(date: LocalDate) {
+        if (_state.value.step != ScanStep.DATE) return
+        addCurrent(date, DateSource.MANUAL, Confidence.HIGH)
+    }
+
+    fun onManualName(name: String) {
+        _state.update { it.copy(current = it.current?.copy(name = name)) }
+    }
+
+    /** [name] is the produce's display name, resolved by the screen from [FreshProduce.nameRes]. */
+    fun onFreshPicked(item: FreshProduce, name: String) {
+        store.add(
+            ScannedItem(
+                tempId = 0, barcode = null, name = name, brand = null, imageUrl = null, packageSize = null,
+                emoji = item.emoji, expiryDate = today.plusDays(item.days.toLong()),
+                dateSource = DateSource.ESTIMATED, confidence = Confidence.HIGH,
+                location = item.location, quantity = 1,
+            ),
+        )
+        _effects.trySend(ScanEffect.Haptic)
+    }
+
+    fun onPlusOne() = store.incrementLast()
+
+    fun onToggleTorch() = _state.update { it.copy(torchOn = !it.torchOn) }
+
+    fun onFinish() {
+        if (store.items.value.isNotEmpty()) _effects.trySend(ScanEffect.GoToReview)
+    }
+
+    private fun addCurrent(date: LocalDate, source: DateSource, confidence: Confidence) {
+        val current = _state.value.current ?: return
+        store.add(
+            ScannedItem(
+                tempId = 0, barcode = current.barcode, name = current.name.trim(), brand = current.brand,
+                imageUrl = current.imageUrl, packageSize = current.packageSize, emoji = current.emoji,
+                expiryDate = date, dateSource = source, confidence = confidence,
+                location = current.location, quantity = 1,
+            ),
+        )
+        _effects.trySend(ScanEffect.Haptic)
+
+        highlightJob?.cancel()
+        barcodeFilter.reset()
+        dateFilter.reset()
+        _state.update { it.copy(step = ScanStep.PRODUCT, current = null, detectedDateText = null, highlightManualDate = false) }
+
+        coolingBarcode = current.barcode
+        cooldownJob?.cancel()
+        cooldownJob = viewModelScope.launch {
+            delay(SAME_BARCODE_COOLDOWN_MS)
+            coolingBarcode = null
+        }
+    }
+
+    private fun applyLookup(barcode: String, info: ProductInfo?) {
+        val current = _state.value.current
+        if (current != null && current.barcode == barcode && current.loading) {
+            _state.update { it.copy(current = current.filledWith(info)) }
+            return
+        }
+        // The date was read before the lookup answered: complete the item already in the session.
+        if (info == null) return
+        store.items.value.lastOrNull { it.barcode == barcode && it.name.isBlank() }?.let { item ->
+            store.update(
+                item.copy(
+                    name = info.name.orEmpty(), brand = info.brand, imageUrl = info.imageUrl,
+                    packageSize = info.packageSize, emoji = info.emoji, location = info.suggestedLocation,
+                ),
+            )
+        }
+    }
+
+    private fun CurrentProduct.filledWith(info: ProductInfo?): CurrentProduct =
+        if (info == null) {
+            copy(loading = false)
+        } else {
+            copy(
+                name = name.ifBlank { info.name.orEmpty() }, brand = info.brand, imageUrl = info.imageUrl,
+                packageSize = info.packageSize, emoji = info.emoji, location = info.suggestedLocation,
+                loading = false,
+            )
+        }
+
+    private companion object {
+        const val FRAMES_TO_CONFIRM = 3
+        const val HIGHLIGHT_MANUAL_AFTER_MS = 4_000L
+        const val SAME_BARCODE_COOLDOWN_MS = 3_000L
+        const val MAX_THUMBS = 5
+    }
+}

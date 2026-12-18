@@ -1,0 +1,269 @@
+package com.burixer85.minevera.scan.presentation
+
+import app.cash.turbine.test
+import com.burixer85.minevera.R
+import com.burixer85.minevera.core.domain.model.DateSource
+import com.burixer85.minevera.core.domain.model.StorageLocation
+import com.burixer85.minevera.scan.domain.Confidence
+import com.burixer85.minevera.scan.domain.ExpiryDateParser
+import com.burixer85.minevera.scan.domain.FreshProduce
+import com.burixer85.minevera.scan.domain.ProductInfo
+import com.burixer85.minevera.scan.domain.ProductLookup
+import com.burixer85.minevera.scan.domain.ShoppingSessionStore
+import com.burixer85.minevera.testing.MainDispatcherRule
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+
+class ScanViewModelTest {
+
+    @get:Rule val main = MainDispatcherRule(StandardTestDispatcher())
+
+    private val clock = Clock.fixed(Instant.parse("2026-12-18T10:00:00Z"), ZoneOffset.UTC)
+    private val today = LocalDate.of(2026, 12, 18)
+    private val store = ShoppingSessionStore(clock)
+    private val lookup = FakeLookup()
+
+    private val milk = ProductInfo(
+        barcode = MILK, name = "Leche entera", brand = "Pascual", packageSize = "1 L", imageUrl = null,
+        emoji = "🥛", suggestedLocation = StorageLocation.FRIDGE,
+    )
+
+    private fun viewModel() = ScanViewModel(ExpiryDateParser(), lookup, store, clock)
+
+    private fun TestScope.scanBarcode(vm: ScanViewModel, code: String) {
+        repeat(3) { vm.onBarcode(code) }
+        runCurrent()
+    }
+
+    private fun TestScope.readDate(vm: ScanViewModel, vararg lines: String) {
+        repeat(3) { vm.onTextLines(lines.toList()) }
+        runCurrent()
+    }
+
+    @Test
+    fun `three equal barcode frames confirm the product and move to date step`() = runTest {
+        lookup.products[MILK] = milk
+        val vm = viewModel()
+
+        vm.onBarcode(MILK)
+        vm.onBarcode(MILK)
+        assertEquals(ScanStep.PRODUCT, vm.state.value.step)
+
+        vm.onBarcode(MILK)
+        runCurrent()
+
+        val state = vm.state.value
+        assertEquals(ScanStep.DATE, state.step)
+        assertEquals("Leche entera", state.current!!.name)
+        assertEquals("🥛", state.current!!.emoji)
+        assertFalse(state.current!!.loading)
+    }
+
+    @Test
+    fun `lookup failure keeps scanning with empty editable name`() = runTest {
+        val vm = viewModel()
+
+        scanBarcode(vm, UNKNOWN)
+
+        val current = vm.state.value.current!!
+        assertEquals(ScanStep.DATE, vm.state.value.step)
+        assertEquals("", current.name)
+        assertEquals("🛒", current.emoji)
+        assertFalse(current.loading)
+
+        vm.onManualName("Turrón")
+        assertEquals("Turrón", vm.state.value.current!!.name)
+    }
+
+    @Test
+    fun `slow lookup does not block reading the date`() = runTest {
+        lookup.products[MILK] = milk
+        lookup.delayMs = 4_000
+        val vm = viewModel()
+
+        scanBarcode(vm, MILK)
+        assertTrue(vm.state.value.current!!.loading)
+        readDate(vm, "25/12/2026")
+        assertEquals(ScanStep.PRODUCT, vm.state.value.step)
+
+        advanceTimeBy(4_001)
+
+        assertEquals("Leche entera", store.items.value.single().name)
+    }
+
+    @Test
+    fun `confirmed date adds item, emits haptic and returns to product step`() = runTest {
+        lookup.products[MILK] = milk
+        val vm = viewModel()
+
+        vm.effects.test {
+            scanBarcode(vm, MILK)
+            readDate(vm, "25/12/2026")
+
+            assertEquals(ScanEffect.Haptic, awaitItem())
+        }
+
+        val item = store.items.value.single()
+        assertEquals("Leche entera", item.name)
+        assertEquals(LocalDate.of(2026, 12, 25), item.expiryDate)
+        assertEquals(DateSource.SCANNED, item.dateSource)
+        assertEquals(Confidence.HIGH, item.confidence)
+        assertEquals(ScanStep.PRODUCT, vm.state.value.step)
+        assertNull(vm.state.value.current)
+        assertEquals(1, vm.state.value.sessionCount)
+    }
+
+    @Test
+    fun `low confidence date is stored with LOW confidence`() = runTest {
+        val vm = viewModel()
+
+        scanBarcode(vm, MILK)
+        readDate(vm, "12/01/2027", "15/02/2027")
+
+        val item = store.items.value.single()
+        assertEquals(LocalDate.of(2027, 2, 15), item.expiryDate)
+        assertEquals(Confidence.LOW, item.confidence)
+    }
+
+    @Test
+    fun `text is ignored while looking for a product`() = runTest {
+        val vm = viewModel()
+
+        readDate(vm, "25/12/2026")
+
+        assertTrue(store.items.value.isEmpty())
+        assertEquals(ScanStep.PRODUCT, vm.state.value.step)
+    }
+
+    @Test
+    fun `same barcode right after adding is ignored for three seconds`() = runTest {
+        val vm = viewModel()
+        scanBarcode(vm, MILK)
+        vm.onManualDate(today.plusDays(5))
+        runCurrent()
+
+        advanceTimeBy(1_000)
+        scanBarcode(vm, MILK)
+
+        assertEquals(ScanStep.PRODUCT, vm.state.value.step)
+        assertEquals(1, store.items.value.size)
+    }
+
+    @Test
+    fun `same barcode after cooldown starts a new product`() = runTest {
+        val vm = viewModel()
+        scanBarcode(vm, MILK)
+        vm.onManualDate(today.plusDays(5))
+        runCurrent()
+
+        advanceTimeBy(3_001)
+        scanBarcode(vm, MILK)
+
+        assertEquals(ScanStep.DATE, vm.state.value.step)
+    }
+
+    @Test
+    fun `manual date is stored as manual with high confidence`() = runTest {
+        val vm = viewModel()
+        scanBarcode(vm, MILK)
+
+        vm.onManualDate(today.plusDays(9))
+        runCurrent()
+
+        val item = store.items.value.single()
+        assertEquals(DateSource.MANUAL, item.dateSource)
+        assertEquals(Confidence.HIGH, item.confidence)
+    }
+
+    @Test
+    fun `plus one increments last item quantity`() = runTest {
+        val vm = viewModel()
+        scanBarcode(vm, MILK)
+        vm.onManualDate(today.plusDays(5))
+        runCurrent()
+
+        vm.onPlusOne()
+        vm.onPlusOne()
+
+        assertEquals(3, store.items.value.single().quantity)
+    }
+
+    @Test
+    fun `manual date is highlighted after four seconds without a date`() = runTest {
+        val vm = viewModel()
+        scanBarcode(vm, MILK)
+
+        advanceTimeBy(3_900)
+        assertFalse(vm.state.value.highlightManualDate)
+
+        advanceTimeBy(200)
+        assertTrue(vm.state.value.highlightManualDate)
+    }
+
+    @Test
+    fun `fresh produce is added with estimated date`() = runTest {
+        val vm = viewModel()
+
+        vm.onFreshPicked(FreshProduce(R.string.fresh_bananas, "🍌", 5, StorageLocation.PANTRY), "Plátanos")
+        runCurrent()
+
+        val item = store.items.value.single()
+        assertEquals("Plátanos", item.name)
+        assertEquals(today.plusDays(5), item.expiryDate)
+        assertEquals(DateSource.ESTIMATED, item.dateSource)
+        assertEquals(StorageLocation.PANTRY, item.location)
+    }
+
+    @Test
+    fun `finish with no items does not navigate`() = runTest {
+        val vm = viewModel()
+
+        vm.effects.test {
+            vm.onFinish()
+            runCurrent()
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `finish with items goes to review`() = runTest {
+        val vm = viewModel()
+        scanBarcode(vm, MILK)
+        vm.onManualDate(today.plusDays(5))
+        runCurrent()
+
+        vm.effects.test {
+            vm.onFinish()
+            runCurrent()
+            assertEquals(ScanEffect.GoToReview, expectMostRecentItem())
+        }
+    }
+
+    private class FakeLookup : ProductLookup {
+        val products = mutableMapOf<String, ProductInfo>()
+        var delayMs = 0L
+        override suspend fun lookup(barcode: String): ProductInfo? {
+            if (delayMs > 0) delay(delayMs)
+            return products[barcode]
+        }
+    }
+
+    private companion object {
+        const val MILK = "8410000000017"
+        const val UNKNOWN = "8410000000999"
+    }
+}
