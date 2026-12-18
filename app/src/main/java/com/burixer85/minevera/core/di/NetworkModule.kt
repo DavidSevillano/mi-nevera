@@ -31,7 +31,7 @@ object NetworkModule {
     @Provides
     @Named(OpenFoodFactsProductLookup.USER_AGENT)
     fun provideUserAgent(): String =
-        "MiNevera/${BuildConfig.VERSION_NAME} (https://github.com/DavidSevillano/MiNevera)"
+        "MiNevera/${BuildConfig.VERSION_NAME} (https://github.com/DavidSevillano/mi-nevera)"
 }
 
 @Module

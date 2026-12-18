@@ -2,7 +2,7 @@
 
 **Mi Nevera** is a native Android app that keeps track of what's in your fridge and when it expires. Open the scanner and point the camera at each product you have, or are about to put away: it reads the barcode, then the printed expiry date, and moves on to the next one by itself. No typing, no adding products one by one. The home screen then tells you what to eat first, and a daily reminder warns you before anything goes off.
 
-[![CI](https://github.com/DavidSevillano/MiNevera/actions/workflows/ci.yml/badge.svg)](https://github.com/DavidSevillano/MiNevera/actions/workflows/ci.yml)
+[![CI](https://github.com/DavidSevillano/mi-nevera/actions/workflows/ci.yml/badge.svg)](https://github.com/DavidSevillano/mi-nevera/actions/workflows/ci.yml)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0-blue?logo=kotlin)
 ![Compose](https://img.shields.io/badge/Jetpack-Compose-orange?logo=jetpackcompose)
 ![Material3](https://img.shields.io/badge/Material-3-purple?logo=materialdesign)
@@ -116,7 +116,7 @@ Camera frames are processed on the phone and never stored or uploaded. The only 
 Requirements: Android Studio (or JDK 17+) and the Android SDK.
 
 ```bash
-git clone https://github.com/DavidSevillano/MiNevera.git
+git clone https://github.com/DavidSevillano/mi-nevera.git
 cd MiNevera
 ./gradlew installDebug
 ```
