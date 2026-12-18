@@ -36,6 +36,12 @@ class ShoppingSessionStore @Inject constructor(
         persist()
     }
 
+    /** Goes on with products left from last time; the time spent counts from now. */
+    fun resume() {
+        startedAt = clock.instant()
+        persist()
+    }
+
     fun add(item: ScannedItem) {
         _items.update { it + item.copy(tempId = nextId++) }
         persist()

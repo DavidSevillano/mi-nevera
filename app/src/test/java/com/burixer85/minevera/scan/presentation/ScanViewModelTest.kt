@@ -41,7 +41,8 @@ class ScanViewModelTest {
 
     private val clock = Clock.fixed(Instant.parse("2026-12-18T10:00:00Z"), ZoneOffset.UTC)
     private val today = LocalDate.of(2026, 12, 18)
-    private val store = ShoppingSessionStore(clock, SessionFile(File.createTempFile("session", ".json").apply { delete(); deleteOnExit() }))
+    private val sessionFile = SessionFile(File.createTempFile("session", ".json").apply { delete(); deleteOnExit() })
+    private val store by lazy { ShoppingSessionStore(clock, sessionFile) }
     private val lookup = FakeLookup()
 
     private val milk = ProductInfo(
@@ -88,8 +89,11 @@ class ScanViewModelTest {
 
     @Test
     fun `going on keeps the products left from last time`() = runTest {
-        store.start()
-        store.add(leftover("Leche"))
+        // Left two days ago.
+        ShoppingSessionStore(Clock.offset(clock, java.time.Duration.ofDays(-2)), sessionFile).run {
+            start()
+            add(leftover("Leche"))
+        }
         val vm = viewModel()
         runCurrent()
 
@@ -97,6 +101,8 @@ class ScanViewModelTest {
 
         assertEquals(0, vm.state.value.leftFromLastTime)
         assertEquals(listOf("Leche"), store.items.value.map { it.name })
+        // The time on the "saved" screen counts from now, not from the day it was left.
+        assertEquals(clock.instant(), store.startedAt)
     }
 
     @Test

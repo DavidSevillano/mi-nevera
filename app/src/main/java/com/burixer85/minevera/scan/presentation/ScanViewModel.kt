@@ -215,7 +215,10 @@ class ScanViewModel @Inject constructor(
 
     fun onPlusOne() = store.incrementLast()
 
-    fun onGoOnWithLastTime() = _state.update { it.copy(leftFromLastTime = 0) }
+    fun onGoOnWithLastTime() {
+        store.resume()
+        _state.update { it.copy(leftFromLastTime = 0) }
+    }
 
     fun onStartOver() {
         store.start()
