@@ -1,5 +1,8 @@
 package com.burixer85.minevera.home.presentation
 
+import com.burixer85.minevera.home.presentation.component.SummaryBanner
+import com.burixer85.minevera.home.presentation.component.TrafficDot
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -106,6 +109,7 @@ fun HomeScreen(
                 item { EmptyFridge(onLoadSample = onLoadSample) }
                 return@LazyColumn
             }
+            item { SummaryBanner(state.summary, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) }
             item {
                 LocationFilterRow(
                     selected = state.filter,
@@ -124,8 +128,8 @@ fun HomeScreen(
                     )
                 }
             }
-            section(R.string.home_this_week, state.thisWeek, state.today, onOpenItem)
-            section(R.string.home_later, state.later, state.today, onOpenItem)
+            section(R.string.home_this_week, AppColors.Warn, state.thisWeek, state.today, onOpenItem)
+            section(R.string.home_later, AppColors.Ok, state.later, state.today, onOpenItem)
             if (!state.isLoading && state.query.isNotBlank() &&
                 state.eatFirst.isEmpty() && state.thisWeek.isEmpty() && state.later.isEmpty()
             ) {
@@ -151,6 +155,7 @@ fun HomeScreen(
 
 private fun androidx.compose.foundation.lazy.LazyListScope.section(
     title: Int,
+    color: Color,
     rows: List<ItemRow>,
     today: LocalDate,
     onOpen: (Long) -> Unit,
@@ -161,6 +166,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
             verticalAlignment = Alignment.Bottom,
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
         ) {
+            TrafficDot(color, Modifier.align(Alignment.CenterVertically))
+            Spacer(Modifier.size(8.dp))
             Text(stringResource(title), style = AppType.Title17, modifier = Modifier.weight(1f))
             Text(rows.size.toString(), style = AppType.Label12.tabular(), color = AppColors.Ink60)
         }

@@ -1,22 +1,15 @@
 package com.burixer85.minevera.core.presentation.component
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.burixer85.minevera.R
+import com.burixer85.minevera.core.domain.TimeLeft
 import com.burixer85.minevera.core.domain.Urgency
 import com.burixer85.minevera.core.presentation.theme.AppColors
-import com.burixer85.minevera.core.presentation.theme.AppType
-import com.burixer85.minevera.core.presentation.theme.tabular
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
+/** Traffic light: red for what must be eaten now, amber for this week, green for what keeps. */
 fun urgencyColor(urgency: Urgency): Color = when (urgency) {
     Urgency.EXPIRED, Urgency.TODAY, Urgency.TOMORROW -> AppColors.Danger
     Urgency.THIS_WEEK -> AppColors.Warn
@@ -34,29 +27,13 @@ fun eatFirstLabel(urgency: Urgency, daysLeft: Long): String = when (urgency) {
     }
 }
 
-/**
- * The number of days is the value people scan for, so it is the big element and the unit is
- * secondary. Past two months the date itself says more than a large day count.
- */
+/** "Quedan 5 días", "Quedan 5 meses", "Más de 1 año"… */
 @Composable
-fun DaysLeft(urgency: Urgency, daysLeft: Long, today: LocalDate, modifier: Modifier = Modifier) {
-    val color = urgencyColor(urgency)
-    Column(modifier = modifier, horizontalAlignment = Alignment.End) {
-        if (daysLeft > 60) {
-            Text(
-                text = today.plusDays(daysLeft).format(MONTH_YEAR),
-                style = AppType.Label12.tabular(),
-                color = color,
-            )
-        } else {
-            Text(text = daysLeft.toString(), style = AppType.Title17.tabular(), color = color)
-            Text(
-                text = pluralStringResource(R.plurals.days_unit, daysLeft.toInt(), daysLeft.toInt()),
-                style = AppType.Label12,
-                color = color,
-            )
-        }
-    }
+fun timeLeftLabel(left: TimeLeft): String = when (left) {
+    is TimeLeft.Expired -> pluralStringResource(R.plurals.expired_days_ago, left.days.toInt(), left.days.toInt())
+    TimeLeft.Today -> stringResource(R.string.expires_today)
+    TimeLeft.Tomorrow -> stringResource(R.string.expires_tomorrow)
+    is TimeLeft.Days -> pluralStringResource(R.plurals.time_left_days, left.days.toInt(), left.days.toInt())
+    is TimeLeft.Months -> pluralStringResource(R.plurals.time_left_months, left.months.toInt(), left.months.toInt())
+    is TimeLeft.Years -> pluralStringResource(R.plurals.time_left_years, left.years.toInt(), left.years.toInt())
 }
-
-private val MONTH_YEAR = DateTimeFormatter.ofPattern("MMM yyyy", Locale.forLanguageTag("es-ES"))

@@ -44,6 +44,20 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `the summary counts what needs eating across the whole fridge`() = runTest {
+        repo.add("Queso", today.minusDays(1), StorageLocation.FRIDGE)
+        repo.add("Yogur", today.plusDays(3), StorageLocation.FRIDGE)
+        repo.add("Pan", today.plusDays(5), StorageLocation.PANTRY)
+        repo.add("Pizza", today.plusDays(90), StorageLocation.FREEZER)
+        val viewModel = viewModel()
+
+        viewModel.onFilter(LocationFilter.FREEZER)
+        val state = viewModel.state.first { !it.isLoading && it.filter == LocationFilter.FREEZER }
+
+        assertEquals(HomeSummary(eatNow = 1, thisWeek = 2), state.summary)
+    }
+
+    @Test
     fun `expired items appear first in eat-first with negative days`() = runTest {
         repo.add("Leche", today)
         repo.add("Queso", today.minusDays(2))

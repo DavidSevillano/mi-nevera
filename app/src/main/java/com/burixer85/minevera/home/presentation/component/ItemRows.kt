@@ -1,5 +1,14 @@
 package com.burixer85.minevera.home.presentation.component
 
+import com.burixer85.minevera.home.presentation.HomeSummary
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,13 +36,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.burixer85.minevera.R
 import com.burixer85.minevera.core.domain.model.StorageLocation
-import com.burixer85.minevera.core.presentation.component.DaysLeft
+import com.burixer85.minevera.core.domain.shortDate
+import com.burixer85.minevera.core.domain.timeLeft
+import com.burixer85.minevera.core.presentation.component.timeLeftLabel
+import com.burixer85.minevera.core.presentation.component.urgencyColor
 import com.burixer85.minevera.core.presentation.component.ProductThumb
 import com.burixer85.minevera.core.presentation.component.card
 import com.burixer85.minevera.core.presentation.component.eatFirstLabel
 import com.burixer85.minevera.core.presentation.theme.AppColors
 import com.burixer85.minevera.core.presentation.theme.AppType
 import com.burixer85.minevera.core.presentation.theme.bold
+import com.burixer85.minevera.core.presentation.theme.tabular
 import com.burixer85.minevera.home.presentation.ItemRow
 import java.time.LocalDate
 
@@ -46,6 +59,8 @@ fun EatFirstCard(
 ) {
     Column(modifier.fillMaxWidth().card().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            TrafficDot(AppColors.Danger)
+            Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.home_eat_first), style = AppType.Title17, modifier = Modifier.weight(1f))
             Text(
                 pluralStringResource(R.plurals.home_products_count, rows.size, rows.size),
@@ -121,14 +136,18 @@ fun ItemListCard(
                 ProductThumb(row.emoji, row.imageUrl, size = 40.dp)
                 Column(Modifier.weight(1f)) {
                     Text(displayName(row), style = AppType.Body14.bold(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    val location = stringResource(locationLabel(row.location))
+                    val left = timeLeftLabel(timeLeft(today.plusDays(row.daysLeft), today))
                     Text(
-                        if (row.estimated) stringResource(R.string.estimated_suffix, location) else location,
-                        style = AppType.Label12,
-                        color = AppColors.Ink60,
+                        if (row.estimated) stringResource(R.string.estimated_suffix, left) else left,
+                        style = AppType.Body14.bold(),
+                        color = urgencyColor(row.urgency),
                     )
                 }
-                DaysLeft(row.urgency, row.daysLeft, today)
+                Text(
+                    shortDate(today.plusDays(row.daysLeft), today),
+                    style = AppType.Label12.tabular(),
+                    color = AppColors.Ink60,
+                )
             }
         }
     }
@@ -143,3 +162,38 @@ fun locationLabel(location: StorageLocation): Int = when (location) {
     StorageLocation.FREEZER -> R.string.location_freezer
     StorageLocation.PANTRY -> R.string.location_pantry
 }
+
+/** The traffic-light colour of a section: red, amber or green. */
+@Composable
+fun TrafficDot(color: Color, modifier: Modifier = Modifier) {
+    Box(modifier.size(12.dp).background(color, CircleShape))
+}
+
+/** One sentence at the top that says whether anything needs eating soon, in the colour of the most urgent. */
+@Composable
+fun SummaryBanner(summary: HomeSummary, modifier: Modifier = Modifier) {
+    val (text, color, background, icon) = when {
+        summary.eatNow > 0 -> Banner(
+            pluralStringResource(R.plurals.home_summary_now, summary.eatNow, summary.eatNow),
+            AppColors.Danger, AppColors.DangerBg, Icons.Rounded.ErrorOutline,
+        )
+        summary.thisWeek > 0 -> Banner(
+            pluralStringResource(R.plurals.home_summary_week, summary.thisWeek, summary.thisWeek),
+            AppColors.Warn, AppColors.WarnBg, Icons.Rounded.Schedule,
+        )
+        else -> Banner(stringResource(R.string.home_summary_none), AppColors.Ok, AppColors.OkBg, Icons.Rounded.CheckCircle)
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .background(background, RoundedCornerShape(16.dp))
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(text, style = AppType.Body14.bold(), color = color)
+    }
+}
+
+private data class Banner(val text: String, val color: Color, val background: Color, val icon: ImageVector)

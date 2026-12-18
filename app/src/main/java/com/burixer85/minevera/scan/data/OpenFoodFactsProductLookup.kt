@@ -54,7 +54,7 @@ class OpenFoodFactsProductLookup @Inject constructor(
         packageSize = quantity?.trim()?.takeIf { it.isNotEmpty() },
         imageUrl = imageUrl,
         emoji = categoryEmoji(categoriesTags),
-        suggestedLocation = if ("en:frozen-foods" in categoriesTags) StorageLocation.FREEZER else StorageLocation.FRIDGE,
+        suggestedLocation = suggestedLocation(categoriesTags),
     )
 
     private fun ProductCacheEntity.toInfo() = ProductInfo(

@@ -197,4 +197,14 @@ class RoomFoodRepositoryTest {
         assertEquals("🥛", known.emoji)
         assertEquals(1, repo.observeKnownProducts().first().size)
     }
+
+    @Test
+    fun `a place changed later is kept in my products`() = runTest {
+        repo.saveShopping(listOf(yogurt(1)))
+        val item = repo.observeItems().first().single()
+
+        repo.update(item.copy(location = StorageLocation.PANTRY))
+
+        assertEquals(StorageLocation.PANTRY, repo.observeKnownProducts().first().single().location)
+    }
 }

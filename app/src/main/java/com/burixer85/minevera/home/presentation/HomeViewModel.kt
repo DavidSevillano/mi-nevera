@@ -79,6 +79,9 @@ class HomeViewModel @Inject constructor(
             thisWeek = rows.filter { it.urgency == Urgency.THIS_WEEK },
             later = rows.filter { it.urgency == Urgency.LATER },
             isEmpty = items.isEmpty(),
+            summary = items.map { urgencyOf(it.expiryDate, today) }.let { all ->
+                HomeSummary(eatNow = all.count { it.eatFirst }, thisWeek = all.count { it == Urgency.THIS_WEEK })
+            },
         )
     }
 

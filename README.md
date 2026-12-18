@@ -26,7 +26,8 @@
 - 🔁 **My products:** everything you have saved before is one tap away. Pick it from the list and only its date is left to scan; scanning its barcode again brings back the name and picture you gave it.
 - 🖼️ **Choose the picture:** tap a product's picture to pick a photo found by its name on Open Food Facts, take one with the camera, choose one from the gallery or use an emoji.
 - ✅ **Review before saving:** every product in one list. Only the dates the app is not sure about are highlighted in amber.
-- 🍽️ **Eat this first:** the home screen puts what expires today or tomorrow at the top, then *this week* and *later*, with filters for fridge, freezer and pantry.
+- 🚦 **Clear at a glance:** a sentence at the top says whether anything expires this week, and every product shows how long it has left ("Quedan 5 días", "Quedan 5 meses") in traffic-light colours: red to eat now, amber this week, green for later. Filters for fridge, freezer and pantry.
+- 🗄️ **The right place on its own:** frozen food goes to the freezer, jams, preserves, drinks and sweets to the pantry, the rest to the fridge, from the product's Open Food Facts categories.
 - 🔔 **Daily reminder:** one notification a day, at the time you choose, listing what expires today and tomorrow.
 - 📊 **Food saved this month:** every product marked as eaten before its date counts as saved; thrown away ones count too.
 - 🚫 **No camera? No problem:** if the permission is denied, products can still be added by hand.
@@ -87,7 +88,7 @@ com.burixer85.minevera
 
 ## 🧪 Tests
 
-165 unit and UI tests run on the JVM, no emulator needed:
+179 unit and UI tests run on the JVM, no emulator needed:
 
 ```bash
 ./gradlew testDebugUnitTest

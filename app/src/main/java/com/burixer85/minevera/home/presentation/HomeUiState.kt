@@ -28,4 +28,8 @@ data class HomeUiState(
     val thisWeek: List<ItemRow> = emptyList(),
     val later: List<ItemRow> = emptyList(),
     val isEmpty: Boolean = false,
+    val summary: HomeSummary = HomeSummary(),
 )
+
+/** What the banner at the top says, over the whole fridge whatever the filter: how many products to eat now and this week. */
+data class HomeSummary(val eatNow: Int = 0, val thisWeek: Int = 0)

@@ -56,8 +56,10 @@ class RoomFoodRepository @Inject constructor(
 
     override suspend fun update(item: FoodItem) {
         items.update(item.toEntity())
-        // A picture chosen for the product is the one it shows the next time it is scanned or picked.
-        known.get(knownProductKey(item.barcode, item.name))?.let { known.upsert(it.copy(imageUrl = item.imageUrl, emoji = item.emoji)) }
+        // The picture and place chosen for the product are the ones it gets the next time it is scanned or picked.
+        known.get(knownProductKey(item.barcode, item.name))?.let {
+            known.upsert(it.copy(imageUrl = item.imageUrl, emoji = item.emoji, location = item.location))
+        }
     }
 
     override suspend fun consume(id: Long, quantity: Int, outcome: ConsumptionOutcome) {

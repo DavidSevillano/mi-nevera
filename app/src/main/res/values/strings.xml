@@ -26,10 +26,6 @@
         <item quantity="one">Caducado ayer</item>
         <item quantity="other">Caducado hace %d días</item>
     </plurals>
-    <plurals name="days_unit">
-        <item quantity="one">día</item>
-        <item quantity="other">días</item>
-    </plurals>
     <string name="estimated_suffix">%1$s · estimada</string>
     <string name="quantity_suffix">%1$s ×%2$d</string>
 
@@ -42,6 +38,27 @@
     </plurals>
     <string name="home_this_week">Esta semana</string>
     <string name="home_later">Más adelante</string>
+    <string name="home_summary_none">Nada caduca esta semana</string>
+    <plurals name="home_summary_now">
+        <item quantity="one">%1$d producto caduca ya</item>
+        <item quantity="other">%1$d productos caducan ya</item>
+    </plurals>
+    <plurals name="home_summary_week">
+        <item quantity="one">%1$d producto caduca esta semana</item>
+        <item quantity="other">%1$d productos caducan esta semana</item>
+    </plurals>
+    <plurals name="time_left_days">
+        <item quantity="one">Queda %1$d día</item>
+        <item quantity="other">Quedan %1$d días</item>
+    </plurals>
+    <plurals name="time_left_months">
+        <item quantity="one">Queda %1$d mes</item>
+        <item quantity="other">Quedan %1$d meses</item>
+    </plurals>
+    <plurals name="time_left_years">
+        <item quantity="one">Más de %1$d año</item>
+        <item quantity="other">Más de %1$d años</item>
+    </plurals>
     <string name="home_search">Buscar</string>
     <string name="home_search_hint">Buscar en la nevera</string>
     <string name="home_no_results">Nada coincide con «%1$s»</string>

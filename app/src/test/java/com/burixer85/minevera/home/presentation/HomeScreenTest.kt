@@ -1,5 +1,8 @@
 package com.burixer85.minevera.home.presentation
 
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -46,6 +49,28 @@ class HomeScreenTest {
                 onOpenItem = {}, onScan = onScan, onLoadSample = null,
             )
         }
+    }
+
+    @Test
+    fun `the summary says what expires soon`() {
+        show(state.copy(summary = HomeSummary(eatNow = 0, thisWeek = 2)))
+        compose.onNodeWithText("2 productos caducan esta semana").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the summary says when nothing expires soon`() {
+        show(state.copy(summary = HomeSummary()))
+        compose.onNodeWithText("Nada caduca esta semana").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a row says how long is left and the date`() {
+        show(state.copy(later = listOf(row(3, "Panettone chocolate", Urgency.LATER, 143))))
+
+        compose.onNodeWithText("Quedan 3 días").assertIsDisplayed()
+        compose.onAllNodes(hasScrollAction())[0].performScrollToNode(hasText("10 may"))
+        compose.onNodeWithText("Quedan 5 meses").assertIsDisplayed()
+        compose.onNodeWithText("10 may").assertIsDisplayed()
     }
 
     @Test
