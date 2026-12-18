@@ -52,6 +52,10 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { repo.consume(id, 1, ConsumptionOutcome.EATEN) }
     }
 
+    fun onLoadSample() {
+        viewModelScope.launch { repo.saveShopping(sampleShopping(LocalDate.now(clock))) }
+    }
+
     private fun buildState(
         items: List<FoodItem>,
         filter: LocationFilter,
