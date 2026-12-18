@@ -43,6 +43,7 @@ class ScanScreenTest {
         permissionGranted: Boolean = true,
         onPlusOne: () -> Unit = {},
         onCancelProduct: () -> Unit = {},
+        onAcceptDetectedDate: () -> Unit = {},
     ) = compose.setContent {
         MiNeveraTheme {
             ScanScreen(
@@ -60,6 +61,7 @@ class ScanScreenTest {
                 onManualEntry = { _, _, _ -> },
                 onPlusOne = onPlusOne,
                 onCancelProduct = onCancelProduct,
+                onAcceptDetectedDate = onAcceptDetectedDate,
                 onPaused = {},
                 onFinish = {},
                 cameraContent = {},
@@ -72,7 +74,7 @@ class ScanScreenTest {
         show(ScanUiState(step = ScanStep.DATE, current = current("Leche"), highlightManualDate = true))
 
         compose.onNodeWithTag("manual-date-highlighted").assertIsDisplayed()
-        compose.onNodeWithText("Poner fecha a mano").assertIsDisplayed()
+        compose.onNodeWithText("Fecha a mano").assertIsDisplayed()
     }
 
     @Test
@@ -101,6 +103,19 @@ class ScanScreenTest {
         compose.onNodeWithText("Añadir a mano").performClick()
 
         compose.onNodeWithTag("manual-entry-sheet").assertIsDisplayed()
+    }
+
+    @Test
+    fun `tapping the detected date uses it`() {
+        var accepted = 0
+        show(
+            ScanUiState(step = ScanStep.DATE, current = current("Leche"), detectedDateText = "10 may 2027"),
+            onAcceptDetectedDate = { accepted++ },
+        )
+
+        compose.onNodeWithText("10 may 2027", substring = true).performClick()
+
+        assertEquals(1, accepted)
     }
 
     @Test

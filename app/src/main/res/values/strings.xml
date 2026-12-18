@@ -75,11 +75,12 @@
     <string name="scan_hint_product">Apunta al código de barras</string>
     <string name="scan_hint_date">Ahora apunta a la fecha de caducidad</string>
     <string name="scan_no_date">Sin fecha</string>
-    <string name="scan_manual_date">Poner fecha a mano</string>
+    <string name="scan_manual_date">Fecha a mano</string>
     <string name="scan_finish">Terminar (%d)</string>
     <string name="scan_in_this_shopping">En esta compra</string>
     <string name="scan_plus_one">Sumar una unidad</string>
     <string name="scan_cancel_product">Descartar este producto</string>
+    <string name="scan_use_date">Usar esta fecha</string>
     <string name="scan_what_is_it">¿Qué es?</string>
     <string name="scan_looking_up">Buscando el producto…</string>
     <string name="scan_now_date">Falta la fecha</string>

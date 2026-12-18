@@ -5,6 +5,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -143,6 +147,7 @@ fun ScanRoute(
         onManualEntry = viewModel::onManualEntry,
         onPlusOne = viewModel::onPlusOne,
         onCancelProduct = viewModel::onCancelProduct,
+        onAcceptDetectedDate = viewModel::onAcceptDetectedDate,
         onPaused = viewModel::onPaused,
         onFinish = viewModel::onFinish,
         cameraContent = { CameraPreview(analyzer, state.torchOn, Modifier.fillMaxSize()) },
@@ -165,6 +170,7 @@ fun ScanScreen(
     onManualEntry: (String, LocalDate, StorageLocation) -> Unit,
     onPlusOne: () -> Unit,
     onCancelProduct: () -> Unit,
+    onAcceptDetectedDate: () -> Unit,
     onPaused: (Boolean) -> Unit,
     onFinish: () -> Unit,
     cameraContent: @Composable () -> Unit,
@@ -206,6 +212,7 @@ fun ScanScreen(
                 StepIndicator(state.step, Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
                 Viewfinder(
                     detectedDate = state.detectedDateText.takeIf { state.step == ScanStep.DATE },
+                    onAcceptDate = onAcceptDetectedDate,
                     modifier = Modifier.padding(horizontal = 40.dp, vertical = 24.dp),
                 )
                 Text(
@@ -278,7 +285,7 @@ private fun RoundIconButton(icon: ImageVector, description: String, onClick: () 
 
 /** Rounded corner brackets; the date being read shows in the middle so the user sees what the camera sees. */
 @Composable
-private fun Viewfinder(detectedDate: String?, modifier: Modifier = Modifier) {
+private fun Viewfinder(detectedDate: String?, onAcceptDate: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val arm = 28.dp.toPx()
@@ -295,14 +302,20 @@ private fun Viewfinder(detectedDate: String?, modifier: Modifier = Modifier) {
             }
         }
         if (detectedDate != null) {
-            Text(
-                detectedDate,
-                style = AppType.Title17.tabular(),
-                color = Color.White,
+            // Tapping the date the camera is showing uses it straight away.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .background(AppColors.Accent, RoundedCornerShape(12.dp))
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-            )
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(AppColors.Accent)
+                    .clickable(onClickLabel = stringResource(R.string.scan_use_date), onClick = onAcceptDate)
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 14.dp),
+            ) {
+                Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.size(8.dp))
+                Text(detectedDate, style = AppType.Title17.tabular(), color = Color.White)
+            }
         }
     }
 }

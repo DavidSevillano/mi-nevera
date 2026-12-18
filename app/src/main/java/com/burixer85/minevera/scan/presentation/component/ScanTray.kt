@@ -1,5 +1,7 @@
 package com.burixer85.minevera.scan.presentation.component
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -73,7 +75,7 @@ fun ScanTray(
             )
         }
 
-        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 8.dp)) {
+        if (state.sessionCount > 0) Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 8.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.scan_in_this_shopping), style = AppType.Label12, color = AppColors.Ink60)
                 Row(
@@ -100,7 +102,7 @@ fun ScanTray(
                     onClick = onManualDate,
                     filled = if (state.highlightManualDate) AppColors.Ink else null,
                     modifier = Modifier
-                        .weight(1.2f)
+                        .weight(1f)
                         .testTag(if (state.highlightManualDate) "manual-date-highlighted" else "manual-date"),
                 )
             }
@@ -109,7 +111,7 @@ fun ScanTray(
                 onClick = onFinish,
                 filled = AppColors.Accent,
                 enabled = state.sessionCount > 0,
-                modifier = Modifier.weight(1.4f),
+                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -209,8 +211,12 @@ private fun TrayButton(
         contentColor = if (filled != null) Color.White else AppColors.Ink,
         modifier = modifier.height(48.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Text(text, style = AppType.Body14.bold(), maxLines = 1)
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
+        ) {
+            Text(text, style = AppType.Body14.bold(), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
         }
     }
 }

@@ -16,20 +16,31 @@ class ConsensusFilterTest {
     }
 
     @Test
-    fun `a different value restarts the streak`() {
+    fun `a single misread does not block a value read three times out of five`() {
         filter.offer("a")
         filter.offer("b")
         filter.offer("a")
-        assertNull(filter.offer("a"))
         assertEquals("a", filter.offer("a"))
     }
 
     @Test
-    fun `null breaks the streak`() {
+    fun `an old reading falls out of the last five`() {
+        filter.offer("a")
+        filter.offer("b")
+        filter.offer("c")
+        filter.offer("d")
+        filter.offer("e")
+        filter.offer("a")
+        assertNull(filter.offer("a"))
+    }
+
+    @Test
+    fun `frames where nothing was read do not break the count`() {
         filter.offer("a")
         filter.offer(null)
         filter.offer("a")
-        assertNull(filter.offer("a"))
+        filter.offer(null)
+        assertEquals("a", filter.offer("a"))
     }
 
     @Test

@@ -132,6 +132,32 @@ class ScanViewModelTest {
     }
 
     @Test
+    fun `date read between blurry frames is still confirmed`() = runTest {
+        val vm = viewModel()
+        scanBarcode(vm, MILK)
+
+        listOf("CAD 10/05/27", "", "CAD 10/05/27", "Panettone", "CAD 10/05/27").forEach { vm.onTextLines(listOf(it)) }
+        runCurrent()
+
+        assertEquals(LocalDate.of(2027, 5, 10), store.items.value.single().expiryDate)
+    }
+
+    @Test
+    fun `tapping the detected date adds the product with it`() = runTest {
+        val vm = viewModel()
+        scanBarcode(vm, MILK)
+        vm.onTextLines(listOf("CAD 10/05/27"))
+
+        vm.onAcceptDetectedDate()
+        runCurrent()
+
+        val item = store.items.value.single()
+        assertEquals(LocalDate.of(2027, 5, 10), item.expiryDate)
+        assertEquals(DateSource.SCANNED, item.dateSource)
+        assertEquals(ScanStep.PRODUCT, vm.state.value.step)
+    }
+
+    @Test
     fun `low confidence date is stored with LOW confidence`() = runTest {
         val vm = viewModel()
 

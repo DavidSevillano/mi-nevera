@@ -9,6 +9,7 @@ import com.burixer85.minevera.scan.data.DEFAULT_PRODUCT_EMOJI
 import com.burixer85.minevera.scan.domain.Confidence
 import com.burixer85.minevera.scan.domain.ConsensusFilter
 import com.burixer85.minevera.scan.domain.ExpiryDateParser
+import com.burixer85.minevera.scan.domain.ParsedDate
 import com.burixer85.minevera.scan.domain.FreshProduce
 import com.burixer85.minevera.scan.domain.ProductInfo
 import com.burixer85.minevera.scan.domain.ProductLookup
@@ -55,6 +56,7 @@ class ScanViewModel @Inject constructor(
     private var cooldownJob: Job? = null
     private var highlightJob: Job? = null
     private var paused = false
+    private var lastDetected: ParsedDate? = null
 
     init {
         if (store.items.value.isEmpty()) store.start()
@@ -105,7 +107,10 @@ class ScanViewModel @Inject constructor(
     fun onTextLines(lines: List<String>) {
         if (paused || _state.value.step != ScanStep.DATE) return
         val parsed = parser.parse(lines, today)
-        if (parsed != null) _state.update { it.copy(detectedDateText = parsed.date.shortLabel()) }
+        if (parsed != null) {
+            lastDetected = parsed
+            _state.update { it.copy(detectedDateText = parsed.date.shortLabel()) }
+        }
         val date = dateFilter.offer(parsed?.date) ?: return
         addCurrent(date, DateSource.SCANNED, parsed!!.confidence)
     }
@@ -145,6 +150,13 @@ class ScanViewModel @Inject constructor(
         _effects.trySend(ScanEffect.Haptic)
     }
 
+    /** Uses the date shown on screen when the user taps it, without waiting for more frames. */
+    fun onAcceptDetectedDate() {
+        if (_state.value.step != ScanStep.DATE) return
+        val detected = lastDetected ?: return
+        addCurrent(detected.date, DateSource.SCANNED, detected.confidence)
+    }
+
     /** Drops the product being dated, e.g. a wrong barcode, without adding anything. */
     fun onCancelProduct() {
         val current = _state.value.current ?: return
@@ -182,6 +194,7 @@ class ScanViewModel @Inject constructor(
     }
 
     private fun backToProductStep() {
+        lastDetected = null
         highlightJob?.cancel()
         barcodeFilter.reset()
         dateFilter.reset()
