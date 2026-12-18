@@ -50,4 +50,36 @@
     <string name="home_load_sample">Cargar datos de ejemplo</string>
     <string name="mark_eaten">Marcar como gastado</string>
     <string name="scan_shopping">Escanear compra</string>
+
+    <!-- Common -->
+    <string name="action_ok">Aceptar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_back">Volver</string>
+    <string name="quantity_less">Una menos</string>
+    <string name="quantity_more">Una más</string>
+    <plurals name="expires_in_days">
+        <item quantity="one">Caduca en %d día</item>
+        <item quantity="other">Caduca en %d días</item>
+    </plurals>
+    <string name="date_source_scanned">Leída de la etiqueta</string>
+    <string name="date_source_manual">Puesta a mano</string>
+    <string name="date_source_estimated">Estimada para producto fresco</string>
+
+    <!-- Detail -->
+    <string name="detail_expiry">Caducidad</string>
+    <string name="detail_where">Dónde está</string>
+    <string name="detail_quantity">Cantidad</string>
+    <string name="detail_units">Unidades</string>
+    <string name="detail_save">Guardar cambios</string>
+    <string name="detail_what_happened">¿Qué ha pasado?</string>
+    <string name="detail_how_many">¿Cuántas?</string>
+    <string name="detail_eaten">Gastado</string>
+    <string name="detail_thrown">Tirado</string>
+    <plurals name="detail_consume_hint">
+        <item quantity="one">Se quitará %d unidad de la nevera.</item>
+        <item quantity="other">Se quitarán %d unidades de la nevera.</item>
+    </plurals>
+    <string name="detail_delete">Eliminar</string>
+    <string name="detail_delete_title">¿Eliminar este producto?</string>
+    <string name="detail_delete_body">Úsalo si lo añadiste por error. No contará como gastado ni como tirado.</string>
 </resources>
