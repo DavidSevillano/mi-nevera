@@ -22,7 +22,7 @@ import coil.compose.AsyncImage
  * shows whenever there is no photo or it has not loaded.
  */
 @Composable
-fun ProductThumb(emoji: String, imageUrl: String?, size: Dp = 48.dp, modifier: Modifier = Modifier) {
+fun ProductThumb(emoji: String, imageUrl: String?, modifier: Modifier = Modifier, size: Dp = 48.dp) {
     val shape = RoundedCornerShape(size * 0.3f)
     Box(
         modifier = modifier.size(size).clip(shape).background(thumbBackground(emoji)),

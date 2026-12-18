@@ -7,6 +7,7 @@ import androidx.navigation.compose.rememberNavController
 import com.burixer85.minevera.detail.presentation.DetailRoute as DetailScreenRoute
 import com.burixer85.minevera.done.presentation.DoneRoute as DoneScreenRoute
 import com.burixer85.minevera.home.presentation.HomeRoute as HomeScreenRoute
+import com.burixer85.minevera.reminders.presentation.ReminderBell
 import com.burixer85.minevera.review.presentation.ReviewRoute as ReviewScreenRoute
 import com.burixer85.minevera.scan.presentation.ScanRoute as ScanScreenRoute
 import java.time.Clock
@@ -19,6 +20,7 @@ fun AppNavHost(clock: Clock) {
             HomeScreenRoute(
                 onOpenItem = { navController.navigate(DetailRoute(it)) },
                 onScan = { navController.navigate(ScanRoute) },
+                headerActions = { ReminderBell() },
             )
         }
         composable<DetailRoute> {

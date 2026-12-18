@@ -128,6 +128,22 @@
     <string name="done_thrown_month">tirados este mes</string>
     <string name="done_see_fridge">Ver mi nevera</string>
 
+    <!-- Reminders -->
+    <string name="reminder_channel_name">Avisos de caducidad</string>
+    <string name="reminder_channel_description">Un aviso al día con lo que caduca hoy y mañana.</string>
+    <plurals name="reminder_title_today">
+        <item quantity="one">Hoy caduca %d producto</item>
+        <item quantity="other">Hoy caducan %d productos</item>
+    </plurals>
+    <plurals name="reminder_title_tomorrow">
+        <item quantity="one">Mañana caduca %d producto</item>
+        <item quantity="other">Mañana caducan %d productos</item>
+    </plurals>
+    <string name="reminder_button">Hora del aviso</string>
+    <string name="reminder_sheet_title">¿A qué hora te aviso?</string>
+    <string name="reminder_sheet_body">Una vez al día, con lo que caduca hoy y mañana.</string>
+    <string name="reminder_hour">%02d:00</string>
+
     <!-- Detail -->
     <string name="detail_expiry">Caducidad</string>
     <string name="detail_where">Dónde está</string>

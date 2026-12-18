@@ -44,7 +44,7 @@ fun LocalDate.shortLabel(): String = format(SHORT_DATE)
 
 /** Rounded chip showing a date; amber when the app is not sure the date was read right. */
 @Composable
-fun DateChip(date: LocalDate, onClick: () -> Unit, warn: Boolean = false, modifier: Modifier = Modifier) {
+fun DateChip(date: LocalDate, onClick: () -> Unit, modifier: Modifier = Modifier, warn: Boolean = false) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
