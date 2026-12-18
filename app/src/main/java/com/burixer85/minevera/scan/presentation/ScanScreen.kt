@@ -122,7 +122,7 @@ fun ScanRoute(
     val analyzer = remember(viewModel) {
         ScanAnalyzer(
             stepProvider = { viewModel.state.value.step },
-            onBarcode = viewModel::onBarcode,
+            onBarcodes = viewModel::onBarcodes,
             onTextLines = viewModel::onTextLines,
         )
     }

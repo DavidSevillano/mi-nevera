@@ -49,7 +49,7 @@ class ScanViewModelTest {
     private fun viewModel() = ScanViewModel(ExpiryDateParser(), lookup, store, clock)
 
     private fun TestScope.scanBarcode(vm: ScanViewModel, code: String) {
-        repeat(3) { vm.onBarcode(code) }
+        repeat(3) { vm.onBarcodes(listOf(code)) }
         runCurrent()
     }
 
@@ -63,11 +63,11 @@ class ScanViewModelTest {
         lookup.products[MILK] = milk
         val vm = viewModel()
 
-        vm.onBarcode(MILK)
-        vm.onBarcode(MILK)
+        vm.onBarcodes(listOf(MILK))
+        vm.onBarcodes(listOf(MILK))
         assertEquals(ScanStep.PRODUCT, vm.state.value.step)
 
-        vm.onBarcode(MILK)
+        vm.onBarcodes(listOf(MILK))
         runCurrent()
 
         val state = vm.state.value
@@ -201,12 +201,38 @@ class ScanViewModelTest {
         runCurrent()
 
         repeat(30) {
-            vm.onBarcode(MILK)
+            vm.onBarcodes(listOf(MILK))
             advanceTimeBy(200)
         }
 
         assertEquals(ScanStep.PRODUCT, vm.state.value.step)
         assertEquals(1, store.items.value.size)
+    }
+
+    @Test
+    fun `a short code read next to the product just added is ignored`() = runTest {
+        val vm = viewModel()
+        scanBarcode(vm, MILK)
+        vm.onManualDate(today.plusDays(5))
+        runCurrent()
+
+        repeat(5) {
+            vm.onBarcodes(listOf(STRAY_EAN8, MILK))
+            advanceTimeBy(200)
+        }
+
+        assertEquals(ScanStep.PRODUCT, vm.state.value.step)
+        assertEquals(1, store.items.value.size)
+    }
+
+    @Test
+    fun `the full barcode wins over a shorter one in the same frame`() = runTest {
+        val vm = viewModel()
+
+        repeat(3) { vm.onBarcodes(listOf(STRAY_EAN8, MILK)) }
+        runCurrent()
+
+        assertEquals(MILK, vm.state.value.current?.barcode)
     }
 
     @Test
@@ -352,5 +378,6 @@ class ScanViewModelTest {
     private companion object {
         const val MILK = "8410000000017"
         const val UNKNOWN = "8410000000999"
+        const val STRAY_EAN8 = "01415490"
     }
 }

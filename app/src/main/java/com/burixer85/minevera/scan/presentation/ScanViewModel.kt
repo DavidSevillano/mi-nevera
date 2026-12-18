@@ -75,14 +75,19 @@ class ScanViewModel @Inject constructor(
 
     private val today: LocalDate get() = LocalDate.now(clock)
 
-    fun onBarcode(raw: String) {
-        if (paused || _state.value.step != ScanStep.PRODUCT) return
-        if (raw == coolingBarcode) {
+    /**
+     * Every barcode the camera read in one frame. While the product just added is still in view the whole
+     * frame is ignored: a short code read next to it is usually part of its own barcode misread at an angle.
+     * Otherwise the longest code wins, for the same reason.
+     */
+    fun onBarcodes(codes: List<String>) {
+        if (paused || _state.value.step != ScanStep.PRODUCT || codes.isEmpty()) return
+        coolingBarcode?.takeIf { it in codes }?.let {
             // Still in front of the camera: keep ignoring it until it has been out of view for a moment.
-            startCooldown(raw)
+            startCooldown(it)
             return
         }
-        val barcode = barcodeFilter.offer(raw) ?: return
+        val barcode = barcodeFilter.offer(codes.maxBy { it.length }) ?: return
 
         dateFilter.reset()
         _state.update {

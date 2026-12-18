@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class ScanAnalyzer(
     private val stepProvider: () -> ScanStep,
-    private val onBarcode: (String) -> Unit,
+    private val onBarcodes: (List<String>) -> Unit,
     private val onTextLines: (List<String>) -> Unit,
 ) : ImageAnalysis.Analyzer {
 
@@ -41,7 +41,7 @@ class ScanAnalyzer(
         val image = InputImage.fromMediaImage(mediaImage, proxy.imageInfo.rotationDegrees)
         val task = when (stepProvider()) {
             ScanStep.PRODUCT -> barcodeScanner.process(image).addOnSuccessListener { barcodes ->
-                barcodes.firstNotNullOfOrNull { it.rawValue }?.let(onBarcode)
+                barcodes.mapNotNull { it.rawValue }.takeIf { it.isNotEmpty() }?.let(onBarcodes)
             }
             ScanStep.DATE -> textRecognizer.process(image).addOnSuccessListener { text ->
                 onTextLines(text.textBlocks.flatMap { it.lines }.map { it.text })
