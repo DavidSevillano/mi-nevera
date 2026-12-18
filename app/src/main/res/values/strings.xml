@@ -104,6 +104,18 @@
         <item quantity="other">≈ %d días</item>
     </plurals>
 
+    <!-- Review -->
+    <string name="review_before_saving">Antes de guardar</string>
+    <string name="review_title">Revisa tu compra</string>
+    <string name="review_hint">Toca una fecha para cambiarla, o un producto para editarlo.</string>
+    <string name="review_check_date">¿Es esta la fecha?</string>
+    <string name="review_estimated">Sin fecha · estimada</string>
+    <string name="review_remove">Quitar de la compra</string>
+    <plurals name="review_save">
+        <item quantity="one">Guardar %d producto</item>
+        <item quantity="other">Guardar %d productos</item>
+    </plurals>
+
     <!-- Detail -->
     <string name="detail_expiry">Caducidad</string>
     <string name="detail_where">Dónde está</string>

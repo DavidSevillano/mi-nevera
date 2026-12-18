@@ -11,6 +11,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.burixer85.minevera.detail.presentation.DetailRoute as DetailScreenRoute
 import com.burixer85.minevera.home.presentation.HomeRoute as HomeScreenRoute
+import com.burixer85.minevera.review.presentation.ReviewRoute as ReviewScreenRoute
 import com.burixer85.minevera.scan.presentation.ScanRoute as ScanScreenRoute
 import java.time.Clock
 
@@ -34,7 +35,14 @@ fun AppNavHost(clock: Clock) {
                 clock = clock,
             )
         }
-        composable<ReviewRoute> { Placeholder("Revisar") }
+        composable<ReviewRoute> {
+            ReviewScreenRoute(
+                onBack = { navController.popBackStack() },
+                onSaved = {
+                    navController.navigate(DoneRoute) { popUpTo(HomeRoute) }
+                },
+            )
+        }
         composable<DoneRoute> { Placeholder("Listo") }
     }
 }
