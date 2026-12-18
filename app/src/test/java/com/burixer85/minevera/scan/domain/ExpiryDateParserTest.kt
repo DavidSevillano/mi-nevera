@@ -47,6 +47,9 @@ class ExpiryDateParserTest(
             arrayOf("month and short year", listOf("12/26"), high(2026, 12, 31)),
             arrayOf("no date at all", listOf("Leche entera 1L", "Hacendado"), null),
             arrayOf("no lines", emptyList<String>(), null),
+            arrayOf("time after a hinted date is not a month", listOf("CAD 15.02.27 12.30"), high(2027, 2, 15)),
+            arrayOf("nutrition decimal is not a month", listOf("CAD 15/02/27", "Hidratos 10.27 g"), high(2027, 2, 15)),
+            arrayOf("decimal next to an unhinted date", listOf("15/02/27", "Grasas 10.27 g"), high(2027, 2, 15)),
         )
     }
 }

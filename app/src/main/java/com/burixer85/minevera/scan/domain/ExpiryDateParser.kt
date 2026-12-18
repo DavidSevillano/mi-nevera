@@ -17,19 +17,21 @@ class ExpiryDateParser @Inject constructor() {
     fun parse(lines: List<String>, today: LocalDate): ParsedDate? {
         val tokensByLine = lines.map(::findTokens)
 
-        val candidates = lines.indices.flatMap { index ->
+        val allCandidates = lines.indices.flatMap { index ->
             val line = lines[index]
             tokensByLine[index].mapNotNull { token ->
                 val date = token.date ?: return@mapNotNull null
                 if (!isPlausible(date, today)) return@mapNotNull null
                 when (classify(line, token.start, previousLine(lines, tokensByLine, index))) {
                     Role.DISCARDED -> null
-                    Role.EXPIRY -> Candidate(date, hinted = true)
-                    Role.UNKNOWN -> Candidate(date, hinted = false)
+                    Role.EXPIRY -> Candidate(date, hinted = true, fullDate = token.fullDate)
+                    Role.UNKNOWN -> Candidate(date, hinted = false, fullDate = token.fullDate)
                 }
             }
         }
-        if (candidates.isEmpty()) return null
+        if (allCandidates.isEmpty()) return null
+        // A day-precise date beats a month/year reading: "12.30" or "10.27 g" are times and decimals far more often.
+        val candidates = allCandidates.filter { it.fullDate }.ifEmpty { allCandidates }
 
         val hinted = candidates.filter { it.hinted }
         if (hinted.isNotEmpty()) return ParsedDate(hinted.maxOf { it.date }, Confidence.HIGH)
@@ -39,9 +41,9 @@ class ExpiryDateParser @Inject constructor() {
         return ParsedDate(distinct.max(), confidence)
     }
 
-    private data class Token(val start: Int, val end: Int, val date: LocalDate?)
+    private data class Token(val start: Int, val end: Int, val date: LocalDate?, val fullDate: Boolean)
 
-    private data class Candidate(val date: LocalDate, val hinted: Boolean)
+    private data class Candidate(val date: LocalDate, val hinted: Boolean, val fullDate: Boolean)
 
     private enum class Role { EXPIRY, DISCARDED, UNKNOWN }
 
@@ -73,22 +75,22 @@ class ExpiryDateParser @Inject constructor() {
 
         for (match in FULL_NUMERIC.findAll(line)) {
             val (day, _, month, year) = match.destructured
-            tokens += Token(match.range.first, match.range.last, dateOf(digits(year), digits(month), digits(day)))
+            tokens += Token(match.range.first, match.range.last, dateOf(digits(year), digits(month), digits(day)), fullDate = true)
         }
         for (match in FULL_NAMED.findAll(line)) {
             if (overlaps(match.range)) continue
             val (day, month, year) = match.destructured
-            tokens += Token(match.range.first, match.range.last, dateOf(year.toInt(), monthNumber(month), day.toInt()))
+            tokens += Token(match.range.first, match.range.last, dateOf(year.toInt(), monthNumber(month), day.toInt()), fullDate = true)
         }
         for (match in MONTH_YEAR_NUMERIC.findAll(line)) {
             if (overlaps(match.range)) continue
             val (month, year) = match.destructured
-            tokens += Token(match.range.first, match.range.last, endOfMonth(digits(year), digits(month)))
+            tokens += Token(match.range.first, match.range.last, endOfMonth(digits(year), digits(month)), fullDate = false)
         }
         for (match in MONTH_YEAR_NAMED.findAll(line)) {
             if (overlaps(match.range)) continue
             val (month, year) = match.destructured
-            tokens += Token(match.range.first, match.range.last, endOfMonth(year.toInt(), monthNumber(month)))
+            tokens += Token(match.range.first, match.range.last, endOfMonth(year.toInt(), monthNumber(month)), fullDate = false)
         }
         return tokens.sortedBy { it.start }
     }
