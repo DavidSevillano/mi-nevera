@@ -14,6 +14,7 @@ import com.burixer85.minevera.scan.domain.ExpiryDateParser
 import com.burixer85.minevera.scan.domain.ParsedDate
 import com.burixer85.minevera.scan.domain.FreshProduce
 import com.burixer85.minevera.scan.domain.ProductInfo
+import com.burixer85.minevera.scan.domain.ProductCode
 import com.burixer85.minevera.scan.domain.ProductLookup
 import com.burixer85.minevera.scan.domain.ScannedItem
 import com.burixer85.minevera.scan.domain.ShoppingSessionStore
@@ -52,7 +53,7 @@ class ScanViewModel @Inject constructor(
     private val _effects = Channel<ScanEffect>(Channel.BUFFERED)
     val effects: Flow<ScanEffect> = _effects.receiveAsFlow()
 
-    private val barcodeFilter = ConsensusFilter<String>(FRAMES_TO_CONFIRM)
+    private val barcodeFilter = ConsensusFilter<ProductCode>(FRAMES_TO_CONFIRM)
     private val dateFilter = ConsensusFilter<LocalDate>(FRAMES_TO_CONFIRM)
 
     private var coolingBarcode: String? = null
@@ -85,31 +86,42 @@ class ScanViewModel @Inject constructor(
     /**
      * Every barcode the camera read in one frame. A product already scanned in this session is never started
      * again (more units go through +1), and while one is in view the whole frame is ignored: a short code read
-     * next to it is usually part of its own barcode misread at an angle. Otherwise the longest code wins.
+     * next to it is usually part of its own barcode misread at an angle. Otherwise a code with the date in it
+     * wins, then the longest one. A code with the date in it (GS1) adds the product without the date step, and
+     * the same product with another date in its code is a new line.
      */
-    fun onBarcodes(codes: List<String>) {
-        if (paused || _state.value.step != ScanStep.PRODUCT || codes.isEmpty()) return
-        coolingBarcode?.takeIf { it in codes }?.let {
+    fun onBarcodes(raw: List<String>) {
+        if (paused || _state.value.step != ScanStep.PRODUCT) return
+        val codes = raw.mapNotNull(ProductCode::parse)
+        if (codes.isEmpty()) return
+        coolingBarcode?.takeIf { cooling -> codes.any { it.barcode == cooling } }?.let {
             // A product just dropped: keep ignoring it until it has been out of view for a moment.
             startCooldown(it)
             return
         }
-        val scanned = store.items.value.mapNotNullTo(HashSet()) { it.barcode }
-        if (codes.any { it in scanned }) return
-        val barcode = barcodeFilter.offer(codes.maxBy { it.length }) ?: return
-
-        // A product saved before keeps what the user gave it (name, picture, place): nothing to look up.
-        _state.value.knownProducts.find { it.barcode == barcode }?.let {
-            startDateStep(it.toCurrentProduct())
+        val scanned = store.items.value
+        if (codes.any { code -> scanned.any { it.barcode == code.barcode && (code.expiry == null || it.expiryDate == code.expiry) } }) {
             return
         }
-        startDateStep(
-            CurrentProduct(
-                barcode = barcode, name = "", brand = null, imageUrl = null, packageSize = null,
-                emoji = DEFAULT_PRODUCT_EMOJI, location = LOADING_LOCATION, loading = true,
-            ),
-        )
-        viewModelScope.launch { applyLookup(barcode, lookup.lookup(barcode)) }
+        val code = barcodeFilter.offer(codes.maxWith(compareBy({ it.expiry != null }, { it.barcode.length }))) ?: return
+        val barcode = code.barcode
+        val inCode = code.expiry
+
+        // A product saved before keeps what the user gave it (name, picture, place): nothing to look up.
+        val known = _state.value.knownProducts.find { it.barcode == barcode }
+        if (known != null) {
+            startDateStep(known.toCurrentProduct())
+        } else {
+            startDateStep(
+                CurrentProduct(
+                    barcode = barcode, name = "", brand = null, imageUrl = null, packageSize = null,
+                    emoji = DEFAULT_PRODUCT_EMOJI, location = LOADING_LOCATION, loading = true,
+                ),
+            )
+            viewModelScope.launch { applyLookup(barcode, lookup.lookup(barcode)) }
+        }
+        // The date came in the code: nothing left to scan. A slow lookup still fills in the name afterwards.
+        if (inCode != null) addCurrent(inCode, DateSource.SCANNED, Confidence.HIGH)
     }
 
     fun onTextLines(lines: List<String>) {

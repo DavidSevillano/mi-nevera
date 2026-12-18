@@ -27,6 +27,7 @@
 ## ✨ Features
 
 - 📷 **Batch scanning:** the camera stays open the whole time. Barcode first, then the expiry date, then the next product. A tray at the bottom shows what you have scanned so far.
+- 🔳 **Date inside the code:** the new square GS1 DataMatrix codes, the long GS1-128 codes on meat and fish and QR codes with a GS1 link carry the expiry date. One scan adds the product with its date, and the same product with another date becomes a row of its own.
 - 🔢 **One item with a quantity:** four identical yogurts are one row with `×4`. Tap **+1** instead of scanning the same thing again; the same barcode left in front of the camera is never counted twice. Same product with another date? Tap **Otra fecha** and only that date is scanned, as a row of its own. Already saved? Open the product and tap **Separar con otra fecha** to give some of its units another date.
 - 🥬 **Fresh food without a date:** pick it from a grid (lettuce, chicken, bread…) and it gets a sensible estimated date you can change later.
 - 🔁 **My products:** everything you have saved before is one tap away. Pick it from the list and only its date is left to scan; scanning its barcode again brings back the name and picture you gave it.
@@ -95,7 +96,7 @@ com.burixer85.minevera
 
 ## 🧪 Tests
 
-204 unit and UI tests run on the JVM, no emulator needed:
+222 unit and UI tests run on the JVM, no emulator needed:
 
 ```bash
 ./gradlew testDebugUnitTest

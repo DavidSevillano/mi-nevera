@@ -190,6 +190,45 @@ class ScanViewModelTest {
     }
 
     @Test
+    fun `a code with the date in it adds the product in one go`() = runTest {
+        lookup.products[MILK] = milk
+        val vm = viewModel()
+
+        scanBarcode(vm, "01084100000000171727013110AB")
+
+        val item = store.items.value.single()
+        assertEquals(MILK, item.barcode)
+        assertEquals("Leche entera", item.name)
+        assertEquals(LocalDate.of(2027, 1, 31), item.expiryDate)
+        assertEquals(DateSource.SCANNED, item.dateSource)
+        assertEquals(ScanStep.PRODUCT, vm.state.value.step)
+    }
+
+    @Test
+    fun `the same product with another date in its code is added again`() = runTest {
+        val vm = viewModel()
+        scanBarcode(vm, "010841000000001717270131")
+        advanceTimeBy(2_000)
+
+        scanBarcode(vm, "010841000000001717270205")
+
+        assertEquals(
+            listOf(LocalDate.of(2027, 1, 31), LocalDate.of(2027, 2, 5)),
+            store.items.value.map { it.expiryDate },
+        )
+    }
+
+    @Test
+    fun `codes that are not products are ignored`() = runTest {
+        val vm = viewModel()
+
+        scanBarcode(vm, "https://example.com/promo")
+
+        assertEquals(ScanStep.PRODUCT, vm.state.value.step)
+        assertNull(vm.state.value.current)
+    }
+
+    @Test
     fun `confirmed date adds item, emits haptic and returns to product step`() = runTest {
         lookup.products[MILK] = milk
         val vm = viewModel()

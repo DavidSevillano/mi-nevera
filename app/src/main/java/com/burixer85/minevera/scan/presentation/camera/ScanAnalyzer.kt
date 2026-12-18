@@ -26,8 +26,12 @@ class ScanAnalyzer(
     private val barcodeScanner = BarcodeScanning.getClient(
         BarcodeScannerOptions.Builder()
             // No UPC-E: it is not used on Spanish groceries and it is what the decoder invents from a long
-            // barcode seen at an angle.
-            .setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A)
+            // barcode seen at an angle. The GS1 codes (square DataMatrix, long GS1-128, QR with a GS1 link) can carry
+            // the expiry date; whatever else they read that is not a product is dropped by ProductCode.
+            .setBarcodeFormats(
+                Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A,
+                Barcode.FORMAT_DATA_MATRIX, Barcode.FORMAT_CODE_128, Barcode.FORMAT_QR_CODE,
+            )
             .build(),
     )
     private val textRecognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
