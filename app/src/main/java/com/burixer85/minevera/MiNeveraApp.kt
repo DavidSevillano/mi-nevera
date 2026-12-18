@@ -27,6 +27,6 @@ class MiNeveraApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         notifications.createChannel()
-        appScope.launch { reminderScheduler.schedule() }
+        appScope.launch { reminderScheduler.schedule(replace = false) }
     }
 }

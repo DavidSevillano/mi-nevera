@@ -57,7 +57,7 @@ class ReminderViewModel @Inject constructor(
     fun onHour(hour: Int) {
         viewModelScope.launch {
             settings.setHour(hour)
-            scheduler.schedule()
+            scheduler.schedule(replace = true)
         }
     }
 }
