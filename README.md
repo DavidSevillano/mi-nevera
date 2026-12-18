@@ -12,9 +12,15 @@
 
 ## 📱 Screenshots
 
-| Home | Scanning | Review | Saved |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/home.png" width="200" alt="Home screen grouped by urgency"/> | <img src="docs/screenshots/scan.png" width="200" alt="Scanner reading an expiry date"/> | <img src="docs/screenshots/review.png" width="200" alt="Review before saving"/> | <img src="docs/screenshots/done.png" width="200" alt="Products saved summary"/> |
+| Home | Scanning | Product | Review | Saved |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/home.png" width="160" alt="Home screen with the traffic-light summary"/> | <img src="docs/screenshots/scan.png" width="160" alt="Scanner reading an expiry date"/> | <img src="docs/screenshots/detail.png" width="160" alt="Product card"/> | <img src="docs/screenshots/review.png" width="160" alt="Review before saving"/> | <img src="docs/screenshots/done.png" width="160" alt="Products saved summary"/> |
+
+**Dark mode**, following the phone:
+
+| Home | Scanning | Product | Review | Saved |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/dark/home.png" width="160" alt="Home screen in dark mode"/> | <img src="docs/screenshots/dark/scan.png" width="160" alt="Scanner in dark mode"/> | <img src="docs/screenshots/dark/detail.png" width="160" alt="Product card in dark mode"/> | <img src="docs/screenshots/dark/review.png" width="160" alt="Review in dark mode"/> | <img src="docs/screenshots/dark/done.png" width="160" alt="Products saved summary in dark mode"/> |
 
 ---
 
