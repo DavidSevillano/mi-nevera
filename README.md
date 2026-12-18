@@ -88,7 +88,7 @@ com.burixer85.minevera
 
 ## 🧪 Tests
 
-179 unit and UI tests run on the JVM, no emulator needed:
+182 unit and UI tests run on the JVM, no emulator needed:
 
 ```bash
 ./gradlew testDebugUnitTest

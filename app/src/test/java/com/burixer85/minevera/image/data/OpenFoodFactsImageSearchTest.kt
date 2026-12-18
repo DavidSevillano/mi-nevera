@@ -35,7 +35,7 @@ class OpenFoodFactsImageSearchTest {
     @Test
     fun `offers the front photos of products with that name`() = runTest {
         val body = """
-            {"count":3,"products":[
+            {"count":3,"hits":[
               {"product_name":"Leche entera","image_front_small_url":"https://images.openfoodfacts.org/a.jpg"},
               {"product_name":"Leche entera sin foto"},
               {"product_name":"Leche entera","image_front_small_url":"https://images.openfoodfacts.org/b.jpg"},
@@ -47,9 +47,41 @@ class OpenFoodFactsImageSearchTest {
 
         assertEquals(listOf("https://images.openfoodfacts.org/a.jpg", "https://images.openfoodfacts.org/b.jpg"), photos)
         val url = requests.single().url
-        assertEquals("es.openfoodfacts.org", url.host)
-        assertEquals("leche entera", url.parameters["search_terms"])
+        assertEquals("search.openfoodfacts.org", url.host)
+        assertEquals("leche entera countries:\"en:spain\"", url.parameters["q"])
         assertEquals("MiNevera/test", requests.single().headers[HttpHeaders.UserAgent])
+    }
+
+    @Test
+    fun `symbols typed in the search do not break it`() = runTest {
+        search { respond("""{"hits":[]}""", HttpStatusCode.OK, jsonHeaders) }.search("Leche: \"La Asturiana\" (1L)")
+
+        assertEquals("Leche La Asturiana 1L countries:\"en:spain\"", requests.first().url.parameters["q"])
+    }
+
+    @Test
+    fun `a long name with no photos tries again with fewer words`() = runTest {
+        val photos = search { request ->
+            val body = if (request.url.parameters["q"]!!.startsWith("Cerveza Mahou countries")) {
+                """{"hits":[{"image_front_small_url":"https://images.openfoodfacts.org/mahou.jpg"}]}"""
+            } else {
+                """{"hits":[]}"""
+            }
+            respond(body, HttpStatusCode.OK, jsonHeaders)
+        }.search("Cerveza Mahou cinco estrellas")
+
+        assertEquals(listOf("https://images.openfoodfacts.org/mahou.jpg"), photos)
+        assertEquals(
+            listOf("Cerveza Mahou cinco estrellas", "Cerveza Mahou cinco", "Cerveza Mahou"),
+            requests.map { it.url.parameters["q"]!!.substringBefore(" countries") },
+        )
+    }
+
+    @Test
+    fun `gives up after three tries`() = runTest {
+        search { respond("""{"hits":[]}""", HttpStatusCode.OK, jsonHeaders) }.search("uno dos tres cuatro cinco")
+
+        assertEquals(3, requests.size)
     }
 
     @Test
