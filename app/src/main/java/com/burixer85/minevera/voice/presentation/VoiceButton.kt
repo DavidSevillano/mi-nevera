@@ -133,25 +133,44 @@ fun VoiceSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = AppColors.Surface,
     ) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(stringResource(R.string.voice_heard, plan.heard), style = AppType.Body14, color = AppColors.Ink60)
-            when (plan) {
-                is VoicePlan.Add -> AddContent(plan, today, onNameChange, onQuantityChange, onDateChange, onLocationChange, onConfirm)
-                is VoicePlan.Remove -> RemoveContent(plan, today, onOutcomeChange, onConfirm)
-                is VoicePlan.NotFound -> Problem(
-                    stringResource(R.string.voice_not_found_title),
-                    stringResource(R.string.voice_not_found_body, plan.name),
-                    onTryAgain,
-                )
-                is VoicePlan.NotUnderstood -> Problem(
-                    stringResource(R.string.voice_not_understood_title),
-                    stringResource(R.string.voice_not_understood_body),
-                    onTryAgain,
-                )
-            }
+        VoiceSheetContent(
+            plan, today, onNameChange, onQuantityChange, onDateChange, onLocationChange, onOutcomeChange,
+            onConfirm, onTryAgain,
+        )
+    }
+}
+
+/** What goes inside the voice sheet, apart from the sheet itself. */
+@Composable
+fun VoiceSheetContent(
+    plan: VoicePlan,
+    today: LocalDate,
+    onNameChange: (String) -> Unit,
+    onQuantityChange: (Int) -> Unit,
+    onDateChange: (LocalDate) -> Unit,
+    onLocationChange: (StorageLocation) -> Unit,
+    onOutcomeChange: (ConsumptionOutcome) -> Unit,
+    onConfirm: () -> Unit,
+    onTryAgain: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(stringResource(R.string.voice_heard, plan.heard), style = AppType.Body14, color = AppColors.Ink60)
+        when (plan) {
+            is VoicePlan.Add -> AddContent(plan, today, onNameChange, onQuantityChange, onDateChange, onLocationChange, onConfirm)
+            is VoicePlan.Remove -> RemoveContent(plan, today, onOutcomeChange, onConfirm)
+            is VoicePlan.NotFound -> Problem(
+                stringResource(R.string.voice_not_found_title),
+                stringResource(R.string.voice_not_found_body, plan.name),
+                onTryAgain,
+            )
+            is VoicePlan.NotUnderstood -> Problem(
+                stringResource(R.string.voice_not_understood_title),
+                stringResource(R.string.voice_not_understood_body),
+                onTryAgain,
+            )
         }
     }
 }
