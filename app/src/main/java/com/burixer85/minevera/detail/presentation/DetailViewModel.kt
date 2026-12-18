@@ -90,6 +90,14 @@ class DetailViewModel @Inject constructor(
         }
     }
 
+    /** Some units have another date: they become a row of their own and the card closes to show both. */
+    fun split(quantity: Int, expiryDate: LocalDate) {
+        viewModelScope.launch {
+            repo.split(id, quantity, expiryDate)
+            _closeEvents.send(Unit)
+        }
+    }
+
     fun delete() {
         viewModelScope.launch {
             repo.delete(id)

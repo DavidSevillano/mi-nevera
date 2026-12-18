@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
 
@@ -74,6 +75,26 @@ class RoomFoodRepository @Inject constructor(
                 )
             )
             if (taken == item.quantity) items.delete(id) else items.update(item.copy(quantity = item.quantity - taken))
+        }
+    }
+
+    override suspend fun split(id: Long, quantity: Int, expiryDate: LocalDate) {
+        db.withTransaction {
+            val item = items.get(id) ?: return@withTransaction
+            val moved = quantity.coerceAtMost(item.quantity - 1)
+            if (moved < 1 || expiryDate == item.expiryDate) return@withTransaction
+            items.update(item.copy(quantity = item.quantity - moved))
+            // The same product may already be there with that date: one row, as when saving a shopping.
+            val existing = item.barcode
+                ?.let { items.findByBarcode(it, expiryDate) }
+                ?: if (item.barcode == null) items.findByName(item.name, expiryDate) else null
+            if (existing != null) {
+                items.update(existing.copy(quantity = existing.quantity + moved))
+            } else {
+                items.insert(
+                    item.copy(id = 0, expiryDate = expiryDate, dateSource = DateSource.MANUAL, quantity = moved),
+                )
+            }
         }
     }
 

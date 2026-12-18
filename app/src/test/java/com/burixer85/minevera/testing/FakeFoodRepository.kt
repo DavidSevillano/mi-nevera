@@ -68,6 +68,14 @@ class FakeFoodRepository(private val clock: Clock) : FoodRepository {
         }
     }
 
+    override suspend fun split(id: Long, quantity: Int, expiryDate: LocalDate) {
+        val item = items.value.find { it.id == id } ?: return
+        val moved = quantity.coerceAtMost(item.quantity - 1)
+        if (moved < 1) return
+        items.update { list -> list.map { if (it.id == id) it.copy(quantity = it.quantity - moved) else it } }
+        add(item.name, expiryDate, item.location, moved, DateSource.MANUAL, item.emoji)
+    }
+
     override suspend fun delete(id: Long) {
         items.update { list -> list.filterNot { it.id == id } }
     }

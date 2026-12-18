@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.EditCalendar
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -82,6 +83,7 @@ fun DetailRoute(onClose: () -> Unit, clock: Clock, viewModel: DetailViewModel = 
         onSave = viewModel::save,
         onConsume = viewModel::consume,
         onDelete = viewModel::delete,
+        onSplit = viewModel::split,
         onChangeImage = { changingImage = true },
     )
     val item = state.draft
@@ -113,9 +115,12 @@ fun DetailScreen(
     onConsume: (Int, ConsumptionOutcome) -> Unit,
     onDelete: () -> Unit,
     onChangeImage: () -> Unit,
+    onSplit: (Int, LocalDate) -> Unit,
 ) {
     val item = state.draft ?: return
     var pickingDate by remember { mutableStateOf(false) }
+    var splitCount by remember { mutableStateOf<Int?>(null) }
+    var pickingSplitDate by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize().background(AppColors.Background)) {
@@ -192,6 +197,13 @@ fun DetailScreen(
                     Text(stringResource(R.string.detail_units), style = AppType.Body14, modifier = Modifier.weight(1f))
                     QuantityStepper(item.quantity, onQuantityChange)
                 }
+                if ((state.original ?: item).quantity > 1) {
+                    TextButton(onClick = { splitCount = 1 }, modifier = Modifier.padding(top = 8.dp)) {
+                        Icon(Icons.Rounded.EditCalendar, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text(stringResource(R.string.detail_split), style = AppType.Body14.bold(), color = AppColors.Accent)
+                    }
+                }
             }
 
             if (state.hasChanges) {
@@ -247,6 +259,32 @@ fun DetailScreen(
 
     if (pickingDate) {
         ExpiryDatePickerDialog(item.expiryDate, onPick = onDateChange, onDismiss = { pickingDate = false })
+    }
+    splitCount?.let { count ->
+        val units = (state.original ?: item).quantity
+        AlertDialog(
+            onDismissRequest = { splitCount = null },
+            title = { Text(stringResource(R.string.detail_split), style = AppType.Title17) },
+            text = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.detail_split_how_many), style = AppType.Body14, modifier = Modifier.weight(1f))
+                    QuantityStepper(count, { splitCount = it }, max = units - 1)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { pickingSplitDate = true }) { Text(stringResource(R.string.detail_split_pick_date)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { splitCount = null }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+        if (pickingSplitDate) {
+            ExpiryDatePickerDialog(
+                item.expiryDate,
+                onPick = { date -> splitCount = null; onSplit(count, date) },
+                onDismiss = { pickingSplitDate = false },
+            )
+        }
     }
     if (confirmingDelete) {
         AlertDialog(

@@ -36,6 +36,7 @@ class DetailScreenTest {
         quantity: Int,
         onConsume: (Int, ConsumptionOutcome) -> Unit = { _, _ -> },
         onChangeImage: () -> Unit = {},
+        onSplit: (Int, LocalDate) -> Unit = { _, _ -> },
     ) =
         compose.setContent {
             MiNeveraTheme {
@@ -44,7 +45,7 @@ class DetailScreenTest {
                     today = LocalDate.of(2026, 12, 18),
                     onBack = {}, onNameChange = {}, onDateChange = {}, onLocationChange = {},
                     onQuantityChange = {}, onConsumeCountChange = {}, onSave = {},
-                    onConsume = onConsume, onDelete = {}, onChangeImage = onChangeImage,
+                    onConsume = onConsume, onDelete = {}, onChangeImage = onChangeImage, onSplit = onSplit,
                 )
             }
         }
@@ -69,6 +70,25 @@ class DetailScreenTest {
         compose.onNodeWithText("Gastado").performScrollTo().performClick()
 
         assertEquals(6 to ConsumptionOutcome.EATEN, consumed)
+    }
+
+    @Test
+    fun `a single unit cannot be split`() {
+        show(quantity = 1)
+        compose.onNodeWithText("Separar con otra fecha").assertDoesNotExist()
+    }
+
+    @Test
+    fun `split asks how many units and then their date`() {
+        var split: Pair<Int, LocalDate>? = null
+        show(quantity = 4, onSplit = { n, date -> split = n to date })
+
+        compose.onNodeWithText("Separar con otra fecha").performScrollTo().performClick()
+        compose.onNodeWithText("¿Cuántas tienen otra fecha?").assertIsDisplayed()
+        compose.onNodeWithText("Elegir la fecha").performClick()
+        compose.onNodeWithText("Aceptar").performClick()
+
+        assertEquals(1 to LocalDate.of(2027, 1, 1), split)
     }
 
     @Test

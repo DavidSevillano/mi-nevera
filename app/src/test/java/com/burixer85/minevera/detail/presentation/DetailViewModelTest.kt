@@ -100,6 +100,23 @@ class DetailViewModelTest {
     }
 
     @Test
+    fun `splitting moves units to another date and closes`() = runTest {
+        val item = repo.add("Yogur", today.plusDays(5), quantity = 4)
+        val viewModel = viewModel(item.id)
+        viewModel.loaded()
+
+        viewModel.closeEvents.test {
+            viewModel.split(1, today.plusDays(9))
+            awaitItem()
+        }
+
+        assertEquals(
+            listOf(today.plusDays(5) to 3, today.plusDays(9) to 1),
+            repo.items.value.map { it.expiryDate to it.quantity },
+        )
+    }
+
+    @Test
     fun `delete closes without recording consumption`() = runTest {
         val item = repo.add("Leche", today)
         val viewModel = viewModel(item.id)

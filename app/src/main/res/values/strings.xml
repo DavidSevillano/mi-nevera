@@ -186,6 +186,9 @@
     <string name="detail_save">Guardar cambios</string>
     <string name="detail_what_happened">¿Qué ha pasado?</string>
     <string name="detail_how_many">¿Cuántas?</string>
+    <string name="detail_split">Separar con otra fecha</string>
+    <string name="detail_split_how_many">¿Cuántas tienen otra fecha?</string>
+    <string name="detail_split_pick_date">Elegir la fecha</string>
     <string name="detail_eaten">Gastado</string>
     <string name="detail_thrown">Tirado</string>
     <plurals name="detail_consume_hint">

@@ -118,6 +118,43 @@ class RoomFoodRepositoryTest {
     }
 
     @Test
+    fun `split moves some units to another date as a row of their own`() = runTest {
+        repo.saveShopping(listOf(yogurt(4)))
+        val id = repo.observeItems().first().single().id
+        val jan20 = LocalDate.of(2027, 1, 20)
+
+        repo.split(id, 1, jan20)
+
+        val items = repo.observeItems().first()
+        assertEquals(listOf(jan12 to 3, jan20 to 1), items.map { it.expiryDate to it.quantity })
+        assertEquals(listOf("Yogur griego", "Yogur griego"), items.map { it.name })
+        assertEquals(DateSource.MANUAL, items.last().dateSource)
+        assertEquals(MonthlyStats(saved = 0, thrown = 0), repo.observeMonthlyStats(YearMonth.of(2026, 12)).first())
+    }
+
+    @Test
+    fun `split into a date the product already has adds to that row`() = runTest {
+        val jan20 = LocalDate.of(2027, 1, 20)
+        repo.saveShopping(listOf(yogurt(4), yogurt(2, date = jan20)))
+        val id = repo.observeItems().first().first { it.expiryDate == jan12 }.id
+
+        repo.split(id, 1, jan20)
+
+        assertEquals(listOf(jan12 to 3, jan20 to 3), repo.observeItems().first().map { it.expiryDate to it.quantity })
+    }
+
+    @Test
+    fun `split always leaves at least one unit with the old date`() = runTest {
+        repo.saveShopping(listOf(yogurt(4)))
+        val id = repo.observeItems().first().single().id
+        val jan20 = LocalDate.of(2027, 1, 20)
+
+        repo.split(id, 9, jan20)
+
+        assertEquals(listOf(jan12 to 1, jan20 to 3), repo.observeItems().first().map { it.expiryDate to it.quantity })
+    }
+
+    @Test
     fun `delete does not record a consumption event`() = runTest {
         repo.saveShopping(listOf(yogurt(2)))
         val id = repo.observeItems().first().single().id
