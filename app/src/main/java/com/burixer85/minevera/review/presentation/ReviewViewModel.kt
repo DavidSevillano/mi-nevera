@@ -51,6 +51,9 @@ class ReviewViewModel @Inject constructor(
 
     fun onQuantity(tempId: Long, quantity: Int) = edit(tempId) { it.copy(quantity = quantity.coerceAtLeast(1)) }
 
+    fun onImage(tempId: Long, imageUrl: String?, emoji: String) =
+        edit(tempId) { it.copy(imageUrl = imageUrl, emoji = emoji) }
+
     fun onRemove(tempId: Long) = store.remove(tempId)
 
     fun onSave() {

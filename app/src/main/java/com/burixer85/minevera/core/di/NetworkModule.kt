@@ -1,6 +1,8 @@
 package com.burixer85.minevera.core.di
 
 import com.burixer85.minevera.BuildConfig
+import com.burixer85.minevera.image.data.OpenFoodFactsImageSearch
+import com.burixer85.minevera.image.domain.ImageSearch
 import com.burixer85.minevera.scan.data.OpenFoodFactsProductLookup
 import com.burixer85.minevera.scan.domain.ProductLookup
 import dagger.Binds
@@ -39,4 +41,12 @@ abstract class LookupModule {
     @Binds
     @Singleton
     abstract fun bindProductLookup(impl: OpenFoodFactsProductLookup): ProductLookup
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class ImageSearchModule {
+
+    @Binds
+    abstract fun bindImageSearch(impl: OpenFoodFactsImageSearch): ImageSearch
 }

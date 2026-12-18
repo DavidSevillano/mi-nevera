@@ -49,6 +49,17 @@ class ReviewViewModelTest {
     private fun viewModel() = ReviewViewModel(store, repo, holder, saveClock)
 
     @Test
+    fun `a picture chosen in review goes with the product`() {
+        store.add(scanned("Leche", LocalDate.of(2026, 12, 28)).copy(imageUrl = "https://off/leche.jpg"))
+        val tempId = store.items.value.single().tempId
+
+        viewModel().onImage(tempId, imageUrl = null, emoji = "🥛")
+
+        assertNull(store.items.value.single().imageUrl)
+        assertEquals("🥛", store.items.value.single().emoji)
+    }
+
+    @Test
     fun `low confidence item is flagged for review`() {
         store.add(scanned("Queso curado", LocalDate.of(2027, 3, 3), confidence = Confidence.LOW))
         store.add(scanned("Leche", LocalDate.of(2026, 12, 28)))

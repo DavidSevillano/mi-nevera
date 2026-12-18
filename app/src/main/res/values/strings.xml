@@ -86,6 +86,15 @@
     <string name="known_body">Elige uno y solo tendrás que escanear la fecha.</string>
     <string name="known_search">Buscar</string>
     <string name="known_none">No hay ninguno con ese nombre</string>
+    <string name="image_title">Cambiar imagen</string>
+    <string name="image_camera">Hacer foto</string>
+    <string name="image_gallery">Galería</string>
+    <string name="image_remove">Quitar foto</string>
+    <string name="image_internet">Fotos de internet</string>
+    <string name="image_search">Buscar fotos</string>
+    <string name="image_nothing">No hay fotos con ese nombre</string>
+    <string name="image_emoji">O usa un emoji</string>
+    <string name="image_photo">Foto %1$d</string>
     <string name="scan_what_is_it">¿Qué es?</string>
     <string name="scan_looking_up">Buscando el producto…</string>
     <string name="scan_now_date">Falta la fecha</string>

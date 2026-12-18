@@ -47,7 +47,8 @@ import com.burixer85.minevera.core.presentation.component.BottomActionButton
 import com.burixer85.minevera.core.presentation.component.DateChip
 import com.burixer85.minevera.core.presentation.component.ExpiryDatePickerDialog
 import com.burixer85.minevera.core.presentation.component.LocationChips
-import com.burixer85.minevera.core.presentation.component.ProductThumb
+import com.burixer85.minevera.core.presentation.component.EditableProductThumb
+import com.burixer85.minevera.image.presentation.ProductImagePicker
 import com.burixer85.minevera.core.presentation.component.QuantityStepper
 import com.burixer85.minevera.core.presentation.component.card
 import com.burixer85.minevera.core.presentation.theme.AppColors
@@ -60,6 +61,7 @@ import java.time.LocalDate
 @Composable
 fun ReviewRoute(onBack: () -> Unit, onSaved: () -> Unit, viewModel: ReviewViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var changingImageFor by rememberSaveable { mutableStateOf<Long?>(null) }
     LaunchedEffect(viewModel) { viewModel.effects.collect { onSaved() } }
     ReviewScreen(
         state = state,
@@ -70,7 +72,20 @@ fun ReviewRoute(onBack: () -> Unit, onSaved: () -> Unit, viewModel: ReviewViewMo
         onQuantity = viewModel::onQuantity,
         onRemove = viewModel::onRemove,
         onSave = viewModel::onSave,
+        onChangeImage = { changingImageFor = it },
     )
+    changingImageFor?.let { id -> state.items.find { it.tempId == id } }?.let { item ->
+        ProductImagePicker(
+            productName = item.name,
+            emoji = item.emoji,
+            hasPhoto = item.imageUrl != null,
+            onPick = { imageUrl, emoji ->
+                viewModel.onImage(item.tempId, imageUrl, emoji)
+                changingImageFor = null
+            },
+            onDismiss = { changingImageFor = null },
+        )
+    }
 }
 
 @Composable
@@ -83,6 +98,7 @@ fun ReviewScreen(
     onQuantity: (Long, Int) -> Unit,
     onRemove: (Long) -> Unit,
     onSave: () -> Unit,
+    onChangeImage: (Long) -> Unit,
 ) {
     var expandedId by rememberSaveable { mutableStateOf<Long?>(null) }
     // Rows that arrived without a name stay open until closed, so typing the first letter does not fold them away.
@@ -125,6 +141,7 @@ fun ReviewScreen(
                             onLocation = { onLocation(item.tempId, it) },
                             onQuantity = { onQuantity(item.tempId, it) },
                             onRemove = { onRemove(item.tempId) },
+                            onChangeImage = { onChangeImage(item.tempId) },
                         )
                     }
                 }
@@ -158,10 +175,11 @@ private fun ReviewRow(
     onLocation: (StorageLocation) -> Unit,
     onQuantity: (Int) -> Unit,
     onRemove: () -> Unit,
+    onChangeImage: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            ProductThumb(item.emoji, item.imageUrl, size = 40.dp)
+            EditableProductThumb(item.emoji, item.imageUrl, onClick = onChangeImage, size = 40.dp)
             Spacer(Modifier.size(12.dp))
             Column(Modifier.weight(1f)) {
                 val name = item.name.ifBlank { stringResource(R.string.scan_unnamed) }

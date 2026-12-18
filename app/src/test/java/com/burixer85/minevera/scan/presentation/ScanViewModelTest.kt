@@ -427,6 +427,25 @@ class ScanViewModelTest {
         assertEquals(LocalDate.of(2027, 5, 10), item.expiryDate)
     }
 
+    @Test
+    fun `a barcode saved before keeps the picture chosen for it`() = runTest {
+        repo.knownProducts.value = listOf(panettone.copy(imageUrl = "file:///mine.jpg"))
+        lookup.products[panettone.barcode!!] = ProductInfo(
+            barcode = panettone.barcode!!, name = "Panettone", brand = null, packageSize = null,
+            imageUrl = "https://off/other.jpg", emoji = "🛒", suggestedLocation = StorageLocation.FRIDGE,
+        )
+        val vm = viewModel()
+        runCurrent()
+
+        scanBarcode(vm, panettone.barcode!!)
+        readDate(vm, "CAD 10/05/27")
+
+        val item = store.items.value.single()
+        assertEquals("file:///mine.jpg", item.imageUrl)
+        assertEquals("Panettone chocolate", item.name)
+        assertEquals(StorageLocation.PANTRY, item.location)
+    }
+
     private companion object {
         const val MILK = "8410000000017"
         const val UNKNOWN = "8410000000999"

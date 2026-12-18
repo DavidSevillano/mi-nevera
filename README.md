@@ -23,6 +23,8 @@
 - 📷 **Batch scanning:** the camera stays open the whole time. Barcode first, then the expiry date, then the next product. A tray at the bottom shows what you have scanned so far.
 - 🔢 **One item with a quantity:** four identical yogurts are one row with `×4`. Tap **+1** instead of scanning the same thing again; the same barcode left in front of the camera is never counted twice.
 - 🥬 **Fresh food without a date:** pick it from a grid (lettuce, chicken, bread…) and it gets a sensible estimated date you can change later.
+- 🔁 **My products:** everything you have saved before is one tap away. Pick it from the list and only its date is left to scan; scanning its barcode again brings back the name and picture you gave it.
+- 🖼️ **Choose the picture:** tap a product's picture to pick a photo found by its name on Open Food Facts, take one with the camera, choose one from the gallery or use an emoji.
 - ✅ **Review before saving:** every product in one list. Only the dates the app is not sure about are highlighted in amber.
 - 🍽️ **Eat this first:** the home screen puts what expires today or tomorrow at the top, then *this week* and *later*, with filters for fridge, freezer and pantry.
 - 🔔 **Daily reminder:** one notification a day, at the time you choose, listing what expires today and tomorrow.
@@ -61,6 +63,7 @@ com.burixer85.minevera
 ├── home/        list grouped by urgency, search and location filters
 ├── detail/      edit a product, mark it as eaten or thrown away
 ├── scan/        camera, ML Kit analyzer, date parser, frame consensus, Open Food Facts lookup
+├── image/       change a product's picture: Open Food Facts photo search, camera, gallery, emoji
 ├── review/      confirm every scanned product before saving
 ├── done/        "saved" summary and monthly stats
 ├── reminders/   WorkManager daily reminder and notification time
@@ -84,19 +87,19 @@ com.burixer85.minevera
 
 ## 🧪 Tests
 
-133 unit and UI tests run on the JVM, no emulator needed:
+165 unit and UI tests run on the JVM, no emulator needed:
 
 ```bash
 ./gradlew testDebugUnitTest
 ```
 
-They cover the date parser (separators, month names, lot and production dates, OCR fixes), frame consensus, urgency and monthly statistics, the Room repository (merging quantities, consuming the last unit), the Open Food Facts client (found, not found, timeout, cache), every ViewModel (including scan timing, such as ignoring a barcode until it leaves the camera), the WorkManager reminder schedule and the main screens with Compose UI tests on Robolectric.
+They cover the date parser (separators, month names, lot and production dates, OCR fixes), frame consensus, urgency and monthly statistics, the Room repository (merging quantities, consuming the last unit), the Open Food Facts clients (product lookup and photo search), the database migration, every ViewModel (including scan timing, such as ignoring a barcode until it leaves the camera), the WorkManager reminder schedule and the main screens with Compose UI tests on Robolectric.
 
 ---
 
 ## 🔒 Privacy
 
-Camera frames are processed on the phone and never stored or uploaded. The only data that leaves the device is the barcode number, sent to Open Food Facts to get the product name. There are no accounts, ads or analytics.
+Camera frames are processed on the phone and never stored or uploaded. The only data that leaves the device is the barcode number, sent to Open Food Facts to get the product name, and the product name when you look for a picture. Photos you take or pick stay inside the app. There are no accounts, ads or analytics.
 
 ---
 

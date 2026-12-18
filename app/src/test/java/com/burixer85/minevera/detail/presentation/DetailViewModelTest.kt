@@ -54,6 +54,23 @@ class DetailViewModelTest {
     }
 
     @Test
+    fun `a new picture is saved with the product`() = runTest {
+        val item = repo.add("Yogur", today.plusDays(3))
+        val viewModel = viewModel(item.id)
+        viewModel.loaded()
+
+        viewModel.closeEvents.test {
+            viewModel.onImageChange("file:///mine.jpg", "🥣")
+            assertTrue(viewModel.state.value.hasChanges)
+            viewModel.save()
+            awaitItem()
+        }
+
+        assertEquals("file:///mine.jpg", repo.items.value.single().imageUrl)
+        assertEquals("🥣", repo.items.value.single().emoji)
+    }
+
+    @Test
     fun `consume all as thrown records thrown units and closes`() = runTest {
         val item = repo.add("Pollo", today, quantity = 2)
         val viewModel = viewModel(item.id)

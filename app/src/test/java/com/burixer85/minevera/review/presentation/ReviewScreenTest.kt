@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -36,11 +37,11 @@ class ReviewScreenTest {
         location = StorageLocation.FRIDGE, quantity = quantity,
     )
 
-    private fun show(state: ReviewUiState, onSave: () -> Unit = {}) = compose.setContent {
+    private fun show(state: ReviewUiState, onSave: () -> Unit = {}, onChangeImage: (Long) -> Unit = {}) = compose.setContent {
         MiNeveraTheme {
             ReviewScreen(
                 state = state, onBack = {}, onName = { _, _ -> }, onDate = { _, _ -> }, onLocation = { _, _ -> },
-                onQuantity = { _, _ -> }, onRemove = {}, onSave = onSave,
+                onQuantity = { _, _ -> }, onRemove = {}, onSave = onSave, onChangeImage = onChangeImage,
             )
         }
     }
@@ -70,7 +71,7 @@ class ReviewScreenTest {
                 ReviewScreen(
                     state = ReviewUiState(items), onBack = {},
                     onName = { id, name -> items = items.map { if (it.tempId == id) it.copy(name = name) else it } },
-                    onDate = { _, _ -> }, onLocation = { _, _ -> }, onQuantity = { _, _ -> }, onRemove = {}, onSave = {},
+                    onDate = { _, _ -> }, onLocation = { _, _ -> }, onQuantity = { _, _ -> }, onRemove = {}, onSave = {}, onChangeImage = {},
                 )
             }
         }
@@ -80,5 +81,15 @@ class ReviewScreenTest {
 
         compose.onNode(hasSetTextAction()).assertIsDisplayed()
         compose.onNode(hasSetTextAction() and hasText("Leche")).assertExists()
+    }
+
+    @Test
+    fun `tapping a picture offers to change it`() {
+        var asked: Long? = null
+        show(ReviewUiState(listOf(item(1, "Leche", 2))), onChangeImage = { asked = it })
+
+        compose.onNodeWithContentDescription("Cambiar imagen").performClick()
+
+        assertEquals(1L, asked)
     }
 }

@@ -65,6 +65,8 @@ class DetailViewModel @Inject constructor(
 
     fun onQuantityChange(quantity: Int) = editDraft { it.copy(quantity = quantity.coerceAtLeast(1)) }
 
+    fun onImageChange(imageUrl: String?, emoji: String) = editDraft { it.copy(imageUrl = imageUrl, emoji = emoji) }
+
     fun onConsumeCountChange(count: Int) {
         _state.update { state ->
             val max = state.original?.quantity ?: 1

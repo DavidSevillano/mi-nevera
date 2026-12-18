@@ -97,6 +97,11 @@ class ScanViewModel @Inject constructor(
         if (codes.any { it in scanned }) return
         val barcode = barcodeFilter.offer(codes.maxBy { it.length }) ?: return
 
+        // A product saved before keeps what the user gave it (name, picture, place): nothing to look up.
+        _state.value.knownProducts.find { it.barcode == barcode }?.let {
+            startDateStep(it.toCurrentProduct())
+            return
+        }
         startDateStep(
             CurrentProduct(
                 barcode = barcode, name = "", brand = null, imageUrl = null, packageSize = null,
@@ -162,13 +167,13 @@ class ScanViewModel @Inject constructor(
     /** A product saved before, picked from "my products": nothing to look up, only its date is missing. */
     fun onKnownProductPicked(product: KnownProduct) {
         if (_state.value.step != ScanStep.PRODUCT) return
-        startDateStep(
-            CurrentProduct(
-                barcode = product.barcode, name = product.name, brand = product.brand, imageUrl = product.imageUrl,
-                packageSize = product.packageSize, emoji = product.emoji, location = product.location, loading = false,
-            ),
-        )
+        startDateStep(product.toCurrentProduct())
     }
+
+    private fun KnownProduct.toCurrentProduct() = CurrentProduct(
+        barcode = barcode, name = name, brand = brand, imageUrl = imageUrl,
+        packageSize = packageSize, emoji = emoji, location = location, loading = false,
+    )
 
     private fun startDateStep(product: CurrentProduct) {
         dateFilter.reset()

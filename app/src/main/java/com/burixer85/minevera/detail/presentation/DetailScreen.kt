@@ -1,5 +1,6 @@
 package com.burixer85.minevera.detail.presentation
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,7 +53,8 @@ import com.burixer85.minevera.core.presentation.component.DateChip
 import com.burixer85.minevera.core.presentation.component.ExpiryDatePickerDialog
 import com.burixer85.minevera.core.presentation.component.LocationChips
 import com.burixer85.minevera.core.presentation.component.PrimaryButton
-import com.burixer85.minevera.core.presentation.component.ProductThumb
+import com.burixer85.minevera.core.presentation.component.EditableProductThumb
+import com.burixer85.minevera.image.presentation.ProductImagePicker
 import com.burixer85.minevera.core.presentation.component.QuantityStepper
 import com.burixer85.minevera.core.presentation.component.card
 import com.burixer85.minevera.core.presentation.component.urgencyColor
@@ -67,6 +69,7 @@ fun DetailRoute(onClose: () -> Unit, clock: Clock, viewModel: DetailViewModel = 
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.closeEvents.collect { onClose() } }
     LaunchedEffect(state.notFound) { if (state.notFound) onClose() }
+    var changingImage by rememberSaveable { mutableStateOf(false) }
     DetailScreen(
         state = state,
         today = LocalDate.now(clock),
@@ -79,7 +82,21 @@ fun DetailRoute(onClose: () -> Unit, clock: Clock, viewModel: DetailViewModel = 
         onSave = viewModel::save,
         onConsume = viewModel::consume,
         onDelete = viewModel::delete,
+        onChangeImage = { changingImage = true },
     )
+    val item = state.draft
+    if (changingImage && item != null) {
+        ProductImagePicker(
+            productName = item.name,
+            emoji = item.emoji,
+            hasPhoto = item.imageUrl != null,
+            onPick = { imageUrl, emoji ->
+                viewModel.onImageChange(imageUrl, emoji)
+                changingImage = false
+            },
+            onDismiss = { changingImage = false },
+        )
+    }
 }
 
 @Composable
@@ -95,6 +112,7 @@ fun DetailScreen(
     onSave: () -> Unit,
     onConsume: (Int, ConsumptionOutcome) -> Unit,
     onDelete: () -> Unit,
+    onChangeImage: () -> Unit,
 ) {
     val item = state.draft ?: return
     var pickingDate by remember { mutableStateOf(false) }
@@ -123,7 +141,7 @@ fun DetailScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                ProductThumb(item.emoji, item.imageUrl, size = 72.dp)
+                EditableProductThumb(item.emoji, item.imageUrl, onClick = onChangeImage, size = 72.dp)
                 Spacer(Modifier.size(16.dp))
                 Column(Modifier.weight(1f)) {
                     OutlinedTextField(

@@ -184,4 +184,17 @@ class RoomFoodRepositoryTest {
 
         assertTrue(repo.observeKnownProducts().first().isEmpty())
     }
+
+    @Test
+    fun `a picture changed later is kept in my products`() = runTest {
+        repo.saveShopping(listOf(yogurt(1)))
+        val item = repo.observeItems().first().single()
+
+        repo.update(item.copy(imageUrl = "file:///mine.jpg", emoji = "🥛"))
+
+        val known = repo.observeKnownProducts().first().single()
+        assertEquals("file:///mine.jpg", known.imageUrl)
+        assertEquals("🥛", known.emoji)
+        assertEquals(1, repo.observeKnownProducts().first().size)
+    }
 }

@@ -2,6 +2,7 @@ package com.burixer85.minevera.detail.presentation
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,6 +14,7 @@ import com.burixer85.minevera.core.domain.model.FoodItem
 import com.burixer85.minevera.core.domain.model.StorageLocation
 import com.burixer85.minevera.core.presentation.theme.MiNeveraTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,7 +32,11 @@ class DetailScreenTest {
         location = StorageLocation.FRIDGE, quantity = quantity, addedAt = Instant.EPOCH,
     )
 
-    private fun show(quantity: Int, onConsume: (Int, ConsumptionOutcome) -> Unit = { _, _ -> }) =
+    private fun show(
+        quantity: Int,
+        onConsume: (Int, ConsumptionOutcome) -> Unit = { _, _ -> },
+        onChangeImage: () -> Unit = {},
+    ) =
         compose.setContent {
             MiNeveraTheme {
                 DetailScreen(
@@ -38,7 +44,7 @@ class DetailScreenTest {
                     today = LocalDate.of(2026, 12, 18),
                     onBack = {}, onNameChange = {}, onDateChange = {}, onLocationChange = {},
                     onQuantityChange = {}, onConsumeCountChange = {}, onSave = {},
-                    onConsume = onConsume, onDelete = {},
+                    onConsume = onConsume, onDelete = {}, onChangeImage = onChangeImage,
                 )
             }
         }
@@ -63,5 +69,15 @@ class DetailScreenTest {
         compose.onNodeWithText("Gastado").performScrollTo().performClick()
 
         assertEquals(6 to ConsumptionOutcome.EATEN, consumed)
+    }
+
+    @Test
+    fun `tapping the picture offers to change it`() {
+        var asked = false
+        show(quantity = 1, onChangeImage = { asked = true })
+
+        compose.onNodeWithContentDescription("Cambiar imagen").performClick()
+
+        assertTrue(asked)
     }
 }

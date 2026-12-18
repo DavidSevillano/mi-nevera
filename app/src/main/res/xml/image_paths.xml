@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lets the camera app write a product photo straight into the app's own images folder. -->
+<paths>
+    <files-path name="images" path="images/" />
+</paths>
