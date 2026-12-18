@@ -84,13 +84,13 @@ com.burixer85.minevera
 
 ## 🧪 Tests
 
-113 unit and UI tests run on the JVM, no emulator needed:
+129 unit and UI tests run on the JVM, no emulator needed:
 
 ```bash
 ./gradlew testDebugUnitTest
 ```
 
-They cover the date parser (separators, month names, lot and production dates, OCR fixes), frame consensus, urgency and monthly statistics, the Room repository (merging quantities, consuming the last unit), the Open Food Facts client (found, not found, timeout, cache), every ViewModel (including scan timing such as the 3‑second cooldown for the same barcode) and the main screens with Compose UI tests on Robolectric.
+They cover the date parser (separators, month names, lot and production dates, OCR fixes), frame consensus, urgency and monthly statistics, the Room repository (merging quantities, consuming the last unit), the Open Food Facts client (found, not found, timeout, cache), every ViewModel (including scan timing, such as ignoring a barcode until it leaves the camera), the WorkManager reminder schedule and the main screens with Compose UI tests on Robolectric.
 
 ---
 
