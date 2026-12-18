@@ -1,0 +1,155 @@
+package com.burixer85.minevera.scan.presentation.component
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.burixer85.minevera.R
+import com.burixer85.minevera.core.domain.model.StorageLocation
+import com.burixer85.minevera.core.presentation.component.DateChip
+import com.burixer85.minevera.core.presentation.component.ExpiryDatePickerDialog
+import com.burixer85.minevera.core.presentation.component.LocationChips
+import com.burixer85.minevera.core.presentation.component.PrimaryButton
+import com.burixer85.minevera.core.presentation.theme.AppColors
+import com.burixer85.minevera.core.presentation.theme.AppType
+import com.burixer85.minevera.core.presentation.theme.bold
+import com.burixer85.minevera.scan.domain.FreshProduce
+import com.burixer85.minevera.scan.domain.FreshProduceCatalog
+import java.time.LocalDate
+
+private const val DEFAULT_MANUAL_DAYS = 7L
+
+/** Name, date and place for a product added without the camera. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ManualEntrySheet(
+    today: LocalDate,
+    onAdd: (String, LocalDate, StorageLocation) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var name by remember { mutableStateOf("") }
+    var date by remember { mutableStateOf(today.plusDays(DEFAULT_MANUAL_DAYS)) }
+    var location by remember { mutableStateOf(StorageLocation.FRIDGE) }
+    var pickingDate by remember { mutableStateOf(false) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = AppColors.Surface,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 16.dp)
+                .testTag("manual-entry-sheet"),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(stringResource(R.string.scan_manual_add), style = AppType.Title17)
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                singleLine = true,
+                label = { Text(stringResource(R.string.manual_name)) },
+                textStyle = AppType.Body14,
+                shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = AppColors.Accent),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.manual_expiry), style = AppType.Body14, modifier = Modifier.weight(1f))
+                DateChip(date, onClick = { pickingDate = true })
+            }
+            LocationChips(location, onSelect = { location = it })
+            PrimaryButton(
+                text = stringResource(R.string.manual_add_button),
+                onClick = { onAdd(name, date, location) },
+                enabled = name.isNotBlank(),
+            )
+        }
+    }
+    if (pickingDate) {
+        ExpiryDatePickerDialog(date, onPick = { date = it }, onDismiss = { pickingDate = false })
+    }
+}
+
+/** Grid of fresh products that carry no printed date; [onOther] opens the manual form instead. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FreshPickerSheet(
+    onPick: (FreshProduce, String) -> Unit,
+    onOther: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = AppColors.Surface,
+    ) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
+            Text(stringResource(R.string.fresh_title), style = AppType.Title17)
+            Text(
+                stringResource(R.string.fresh_body),
+                style = AppType.Label12,
+                color = AppColors.Ink60,
+                modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
+            )
+            val tiles: List<FreshProduce?> = FreshProduceCatalog.items + null
+            tiles.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+                    row.forEach { produce ->
+                        if (produce == null) {
+                            Tile("✍️", stringResource(R.string.fresh_other), null, onOther, Modifier.weight(1f))
+                        } else {
+                            val name = stringResource(produce.nameRes)
+                            Tile(
+                                produce.emoji, name,
+                                pluralStringResource(R.plurals.fresh_days, produce.days, produce.days),
+                                { onPick(produce, name) },
+                                Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Tile(emoji: String, name: String, hint: String?, onClick: () -> Unit, modifier: Modifier) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = AppColors.Background, modifier = modifier) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
+        ) {
+            Text(emoji, fontSize = 28.sp)
+            Spacer(Modifier.height(4.dp))
+            Text(name, style = AppType.Label12.bold(), textAlign = TextAlign.Center, maxLines = 1)
+            Text(hint.orEmpty(), style = AppType.Label12, color = AppColors.Ink60)
+        }
+    }
+}

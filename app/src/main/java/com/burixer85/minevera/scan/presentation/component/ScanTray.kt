@@ -1,0 +1,207 @@
+package com.burixer85.minevera.scan.presentation.component
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.burixer85.minevera.R
+import com.burixer85.minevera.core.domain.model.DateSource
+import com.burixer85.minevera.core.presentation.component.ProductThumb
+import com.burixer85.minevera.core.presentation.component.card
+import com.burixer85.minevera.core.presentation.component.shortLabel
+import com.burixer85.minevera.core.presentation.theme.AppColors
+import com.burixer85.minevera.core.presentation.theme.AppType
+import com.burixer85.minevera.core.presentation.theme.bold
+import com.burixer85.minevera.core.presentation.theme.tabular
+import com.burixer85.minevera.scan.domain.Confidence
+import com.burixer85.minevera.scan.domain.ScannedItem
+import com.burixer85.minevera.scan.presentation.CurrentProduct
+import com.burixer85.minevera.scan.presentation.ScanStep
+import com.burixer85.minevera.scan.presentation.ScanUiState
+
+/** White card at the bottom of the camera: what is being scanned, what is already in, and the way out. */
+@Composable
+fun ScanTray(
+    state: ScanUiState,
+    onManualName: (String) -> Unit,
+    onPlusOne: () -> Unit,
+    onNoDate: () -> Unit,
+    onManualDate: () -> Unit,
+    onFinish: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth().card(radius = 28.dp, elevation = 0.dp).padding(16.dp)) {
+        val current = state.current
+        when {
+            current != null -> CurrentRow(current, onManualName)
+            state.lastAdded != null -> LastAddedRow(state.lastAdded, onPlusOne)
+            else -> Text(
+                stringResource(R.string.scan_first_product),
+                style = AppType.Body14,
+                color = AppColors.Ink60,
+                modifier = Modifier.padding(vertical = 12.dp),
+            )
+        }
+
+        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 8.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.scan_in_this_shopping), style = AppType.Label12, color = AppColors.Ink60)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy((-8).dp),
+                    modifier = Modifier.padding(top = 4.dp).height(32.dp),
+                ) {
+                    state.sessionThumbs.forEach { emoji ->
+                        ProductThumb(
+                            emoji, null, size = 32.dp,
+                            modifier = Modifier.border(2.dp, AppColors.Surface, RoundedCornerShape(10.dp)),
+                        )
+                    }
+                }
+            }
+            Text(state.sessionCount.toString(), style = AppType.Title28.tabular())
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 16.dp)) {
+            if (state.step == ScanStep.PRODUCT) {
+                TrayButton(stringResource(R.string.scan_no_date), onNoDate, Modifier.weight(1f))
+            } else {
+                TrayButton(
+                    text = stringResource(R.string.scan_manual_date),
+                    onClick = onManualDate,
+                    filled = if (state.highlightManualDate) AppColors.Ink else null,
+                    modifier = Modifier
+                        .weight(1.2f)
+                        .testTag(if (state.highlightManualDate) "manual-date-highlighted" else "manual-date"),
+                )
+            }
+            TrayButton(
+                text = stringResource(R.string.scan_finish, state.sessionCount),
+                onClick = onFinish,
+                filled = AppColors.Accent,
+                enabled = state.sessionCount > 0,
+                modifier = Modifier.weight(1.4f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CurrentRow(current: CurrentProduct, onManualName: (String) -> Unit) {
+    var editing by remember(current.barcode) { mutableStateOf(false) }
+    val showField = !current.loading && (editing || current.name.isBlank())
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
+        ProductThumb(current.emoji, current.imageUrl, size = 48.dp)
+        Spacer(Modifier.size(12.dp))
+        Column(Modifier.weight(1f)) {
+            when {
+                current.loading -> Text(stringResource(R.string.scan_looking_up), style = AppType.Body14, color = AppColors.Ink60)
+                showField -> OutlinedTextField(
+                    value = current.name,
+                    onValueChange = {
+                        editing = true
+                        onManualName(it)
+                    },
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.scan_what_is_it), style = AppType.Body14) },
+                    textStyle = AppType.Body14,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = AppColors.Accent,
+                        unfocusedBorderColor = AppColors.Divider,
+                    ),
+                    modifier = Modifier.fillMaxWidth().testTag("what-is-it"),
+                )
+                else -> Text(current.name, style = AppType.Body14.bold(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (!showField) {
+                Text(stringResource(R.string.scan_now_date), style = AppType.Label12, color = AppColors.Ink60)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LastAddedRow(item: ScannedItem, onPlusOne: () -> Unit) {
+    val name = item.name.ifBlank { stringResource(R.string.scan_unnamed) }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
+        ProductThumb(item.emoji, item.imageUrl, size = 48.dp)
+        Spacer(Modifier.size(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (item.quantity > 1) stringResource(R.string.quantity_suffix, name, item.quantity) else name,
+                style = AppType.Body14.bold(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val date = item.expiryDate.shortLabel()
+            val (label, color) = when {
+                item.dateSource == DateSource.ESTIMATED -> stringResource(R.string.scan_date_estimated, date) to AppColors.Ink60
+                item.dateSource == DateSource.MANUAL -> stringResource(R.string.scan_date_manual, date) to AppColors.Ink60
+                item.confidence == Confidence.LOW -> stringResource(R.string.scan_date_check, date) to AppColors.Warn
+                else -> stringResource(R.string.scan_date_read, date) to AppColors.Ok
+            }
+            Text(label, style = AppType.Label12.bold().tabular(), color = color)
+        }
+        Spacer(Modifier.size(8.dp))
+        val description = stringResource(R.string.scan_plus_one)
+        Surface(
+            onClick = onPlusOne,
+            shape = RoundedCornerShape(14.dp),
+            color = AppColors.AccentSoft,
+            border = BorderStroke(1.dp, AppColors.Accent.copy(alpha = 0.12f)),
+            modifier = Modifier.size(48.dp).semantics { contentDescription = description },
+        ) {
+            Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Text("+1", style = AppType.Title17, color = AppColors.Accent)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrayButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    filled: Color? = null,
+    enabled: Boolean = true,
+) {
+    val background = filled ?: AppColors.AccentSoft
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(16.dp),
+        color = if (enabled) background else background.copy(alpha = background.alpha * 0.4f),
+        contentColor = if (filled != null) Color.White else AppColors.Ink,
+        modifier = modifier.height(48.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Text(text, style = AppType.Body14.bold(), maxLines = 1)
+        }
+    }
+}

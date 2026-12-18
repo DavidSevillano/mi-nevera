@@ -126,6 +126,19 @@ class ScanViewModel @Inject constructor(
         _effects.trySend(ScanEffect.Haptic)
     }
 
+    /** Adds a product typed by hand, e.g. when the camera is not allowed. */
+    fun onManualEntry(name: String, date: LocalDate, location: StorageLocation) {
+        if (name.isBlank()) return
+        store.add(
+            ScannedItem(
+                tempId = 0, barcode = null, name = name.trim(), brand = null, imageUrl = null, packageSize = null,
+                emoji = DEFAULT_PRODUCT_EMOJI, expiryDate = date, dateSource = DateSource.MANUAL,
+                confidence = Confidence.HIGH, location = location, quantity = 1,
+            ),
+        )
+        _effects.trySend(ScanEffect.Haptic)
+    }
+
     fun onPlusOne() = store.incrementLast()
 
     fun onToggleTorch() = _state.update { it.copy(torchOn = !it.torchOn) }

@@ -1,0 +1,340 @@
+package com.burixer85.minevera.scan.presentation
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.FlashOff
+import androidx.compose.material.icons.rounded.FlashOn
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.burixer85.minevera.R
+import com.burixer85.minevera.core.domain.model.StorageLocation
+import com.burixer85.minevera.core.presentation.component.ExpiryDatePickerDialog
+import com.burixer85.minevera.core.presentation.component.PrimaryButton
+import com.burixer85.minevera.core.presentation.theme.AppColors
+import com.burixer85.minevera.core.presentation.theme.AppType
+import com.burixer85.minevera.core.presentation.theme.bold
+import com.burixer85.minevera.core.presentation.theme.tabular
+import com.burixer85.minevera.scan.domain.FreshProduce
+import com.burixer85.minevera.scan.presentation.camera.CameraPreview
+import com.burixer85.minevera.scan.presentation.camera.ScanAnalyzer
+import com.burixer85.minevera.scan.presentation.component.FreshPickerSheet
+import com.burixer85.minevera.scan.presentation.component.ManualEntrySheet
+import com.burixer85.minevera.scan.presentation.component.ScanTray
+import com.burixer85.minevera.scan.presentation.component.StepIndicator
+import java.time.Clock
+import java.time.LocalDate
+
+private val CameraBackground = Color(0xFF101311)
+
+@Composable
+fun ScanRoute(
+    onClose: () -> Unit,
+    onReview: () -> Unit,
+    clock: Clock,
+    viewModel: ScanViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    val haptic = LocalHapticFeedback.current
+
+    fun hasCamera() =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+    var granted by remember { mutableStateOf(hasCamera()) }
+    var canAsk by rememberSaveable { mutableStateOf(true) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        granted = ok
+        if (!ok) {
+            canAsk = activity != null &&
+                ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)
+        }
+    }
+    LaunchedEffect(Unit) { if (!granted) permissionLauncher.launch(Manifest.permission.CAMERA) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { granted = hasCamera() }
+
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                ScanEffect.Haptic -> haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                ScanEffect.GoToReview -> onReview()
+            }
+        }
+    }
+
+    val analyzer = remember(viewModel) {
+        ScanAnalyzer(
+            stepProvider = { viewModel.state.value.step },
+            onBarcode = viewModel::onBarcode,
+            onTextLines = viewModel::onTextLines,
+        )
+    }
+    DisposableEffect(analyzer) { onDispose { analyzer.close() } }
+
+    ScanScreen(
+        state = state,
+        today = LocalDate.now(clock),
+        permissionGranted = granted,
+        canAskPermission = canAsk,
+        onRequestPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+        onOpenSettings = {
+            context.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+            )
+        },
+        onClose = onClose,
+        onToggleTorch = viewModel::onToggleTorch,
+        onManualName = viewModel::onManualName,
+        onManualDate = viewModel::onManualDate,
+        onFreshPicked = viewModel::onFreshPicked,
+        onManualEntry = viewModel::onManualEntry,
+        onPlusOne = viewModel::onPlusOne,
+        onFinish = viewModel::onFinish,
+        cameraContent = { CameraPreview(analyzer, state.torchOn, Modifier.fillMaxSize()) },
+    )
+}
+
+@Composable
+fun ScanScreen(
+    state: ScanUiState,
+    today: LocalDate,
+    permissionGranted: Boolean,
+    canAskPermission: Boolean,
+    onRequestPermission: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onClose: () -> Unit,
+    onToggleTorch: () -> Unit,
+    onManualName: (String) -> Unit,
+    onManualDate: (LocalDate) -> Unit,
+    onFreshPicked: (FreshProduce, String) -> Unit,
+    onManualEntry: (String, LocalDate, StorageLocation) -> Unit,
+    onPlusOne: () -> Unit,
+    onFinish: () -> Unit,
+    cameraContent: @Composable () -> Unit,
+) {
+    var showFreshPicker by remember { mutableStateOf(false) }
+    var showManualEntry by remember { mutableStateOf(false) }
+    var pickingDate by remember { mutableStateOf(false) }
+
+    Box(Modifier.fillMaxSize().background(CameraBackground)) {
+        if (permissionGranted) cameraContent()
+
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                RoundIconButton(Icons.Rounded.Close, stringResource(R.string.scan_close), onClose)
+                Text(
+                    stringResource(R.string.scan_mode),
+                    style = AppType.Body14.bold(),
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+                if (permissionGranted) {
+                    RoundIconButton(
+                        if (state.torchOn) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,
+                        stringResource(R.string.scan_torch),
+                        onToggleTorch,
+                    )
+                } else {
+                    Spacer(Modifier.size(48.dp))
+                }
+            }
+
+            if (permissionGranted) {
+                StepIndicator(state.step, Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
+                Viewfinder(
+                    detectedDate = state.detectedDateText.takeIf { state.step == ScanStep.DATE },
+                    modifier = Modifier.padding(horizontal = 40.dp, vertical = 24.dp),
+                )
+                Text(
+                    stringResource(if (state.step == ScanStep.PRODUCT) R.string.scan_hint_product else R.string.scan_hint_date),
+                    style = AppType.Body14,
+                    color = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+                Spacer(Modifier.weight(1f))
+            } else {
+                PermissionPanel(
+                    canAsk = canAskPermission,
+                    onRequest = onRequestPermission,
+                    onOpenSettings = onOpenSettings,
+                    onManualAdd = { showManualEntry = true },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            ScanTray(
+                state = state,
+                onManualName = onManualName,
+                onPlusOne = onPlusOne,
+                onNoDate = { showFreshPicker = true },
+                onManualDate = { pickingDate = true },
+                onFinish = onFinish,
+                modifier = Modifier.padding(12.dp),
+            )
+        }
+    }
+
+    if (showFreshPicker) {
+        FreshPickerSheet(
+            onPick = { produce, name ->
+                showFreshPicker = false
+                onFreshPicked(produce, name)
+            },
+            onOther = {
+                showFreshPicker = false
+                showManualEntry = true
+            },
+            onDismiss = { showFreshPicker = false },
+        )
+    }
+    if (showManualEntry) {
+        ManualEntrySheet(
+            today = today,
+            onAdd = { name, date, location ->
+                showManualEntry = false
+                onManualEntry(name, date, location)
+            },
+            onDismiss = { showManualEntry = false },
+        )
+    }
+    if (pickingDate) {
+        ExpiryDatePickerDialog(today, onPick = onManualDate, onDismiss = { pickingDate = false })
+    }
+}
+
+@Composable
+private fun RoundIconButton(icon: ImageVector, description: String, onClick: () -> Unit) {
+    Surface(onClick = onClick, shape = CircleShape, color = Color.White.copy(alpha = 0.14f), modifier = Modifier.size(48.dp)) {
+        Icon(icon, contentDescription = description, tint = Color.White, modifier = Modifier.padding(12.dp))
+    }
+}
+
+/** Rounded corner brackets; the date being read shows in the middle so the user sees what the camera sees. */
+@Composable
+private fun Viewfinder(detectedDate: String?, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val arm = 28.dp.toPx()
+            val stroke = 4.dp.toPx()
+            val corners = listOf(
+                Offset(0f, 0f) to Offset(1f, 1f),
+                Offset(size.width, 0f) to Offset(-1f, 1f),
+                Offset(0f, size.height) to Offset(1f, -1f),
+                Offset(size.width, size.height) to Offset(-1f, -1f),
+            )
+            corners.forEach { (corner, direction) ->
+                drawLine(Color.White, corner, corner + Offset(arm * direction.x, 0f), stroke, StrokeCap.Round)
+                drawLine(Color.White, corner, corner + Offset(0f, arm * direction.y), stroke, StrokeCap.Round)
+            }
+        }
+        if (detectedDate != null) {
+            Text(
+                detectedDate,
+                style = AppType.Title17.tabular(),
+                color = Color.White,
+                modifier = Modifier
+                    .background(AppColors.Accent, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PermissionPanel(
+    canAsk: Boolean,
+    onRequest: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onManualAdd: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            Modifier.size(72.dp).background(Color.White.copy(alpha = 0.12f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.CameraAlt, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp))
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(stringResource(R.string.scan_permission_title), style = AppType.Title17, color = Color.White)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.scan_permission_body),
+            style = AppType.Body14,
+            color = Color.White.copy(alpha = 0.8f),
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(24.dp))
+        PrimaryButton(
+            text = stringResource(if (canAsk) R.string.scan_permission_allow else R.string.scan_permission_settings),
+            onClick = if (canAsk) onRequest else onOpenSettings,
+        )
+        TextButton(onClick = onManualAdd, modifier = Modifier.padding(top = 8.dp).height(48.dp)) {
+            Text(stringResource(R.string.scan_manual_add), style = AppType.Body14.bold(), color = Color.White)
+        }
+    }
+}

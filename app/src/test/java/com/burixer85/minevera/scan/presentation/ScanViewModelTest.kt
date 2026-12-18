@@ -11,6 +11,7 @@ import com.burixer85.minevera.scan.domain.ProductInfo
 import com.burixer85.minevera.scan.domain.ProductLookup
 import com.burixer85.minevera.scan.domain.ShoppingSessionStore
 import com.burixer85.minevera.testing.MainDispatcherRule
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -28,6 +29,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ScanViewModelTest {
 
     @get:Rule val main = MainDispatcherRule(StandardTestDispatcher())
@@ -225,6 +227,20 @@ class ScanViewModelTest {
         assertEquals("Plátanos", item.name)
         assertEquals(today.plusDays(5), item.expiryDate)
         assertEquals(DateSource.ESTIMATED, item.dateSource)
+        assertEquals(StorageLocation.PANTRY, item.location)
+    }
+
+    @Test
+    fun `manual entry adds item with manual date and chosen location`() = runTest {
+        val vm = viewModel()
+
+        vm.onManualEntry("Turrón", today.plusDays(60), StorageLocation.PANTRY)
+        runCurrent()
+
+        val item = store.items.value.single()
+        assertEquals("Turrón", item.name)
+        assertEquals(today.plusDays(60), item.expiryDate)
+        assertEquals(DateSource.MANUAL, item.dateSource)
         assertEquals(StorageLocation.PANTRY, item.location)
     }
 

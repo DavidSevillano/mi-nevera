@@ -65,6 +65,45 @@
     <string name="date_source_manual">Puesta a mano</string>
     <string name="date_source_estimated">Estimada para producto fresco</string>
 
+    <!-- Scan -->
+    <string name="scan_mode">Modo compra</string>
+    <string name="scan_close">Cerrar</string>
+    <string name="scan_torch">Linterna</string>
+    <string name="scan_step_product">Producto</string>
+    <string name="scan_step_product_now">1 · Producto</string>
+    <string name="scan_step_date">2 · Fecha</string>
+    <string name="scan_hint_product">Apunta al código de barras</string>
+    <string name="scan_hint_date">Ahora apunta a la fecha de caducidad</string>
+    <string name="scan_no_date">Sin fecha</string>
+    <string name="scan_manual_date">Poner fecha a mano</string>
+    <string name="scan_finish">Terminar (%d)</string>
+    <string name="scan_in_this_shopping">En esta compra</string>
+    <string name="scan_plus_one">Sumar una unidad</string>
+    <string name="scan_what_is_it">¿Qué es?</string>
+    <string name="scan_looking_up">Buscando el producto…</string>
+    <string name="scan_now_date">Falta la fecha</string>
+    <string name="scan_date_read">Leída: %s</string>
+    <string name="scan_date_check">Revísala: %s</string>
+    <string name="scan_date_estimated">Estimada: %s</string>
+    <string name="scan_date_manual">A mano: %s</string>
+    <string name="scan_first_product">Escanea el primer producto</string>
+    <string name="scan_unnamed">Producto sin nombre</string>
+    <string name="scan_permission_title">Necesito la cámara</string>
+    <string name="scan_permission_body">La uso para leer el código de barras y la fecha de caducidad. Las imágenes se procesan en tu móvil y no se guardan.</string>
+    <string name="scan_permission_allow">Permitir cámara</string>
+    <string name="scan_permission_settings">Abrir ajustes</string>
+    <string name="scan_manual_add">Añadir a mano</string>
+    <string name="manual_name">Nombre del producto</string>
+    <string name="manual_expiry">Caduca el</string>
+    <string name="manual_add_button">Añadir</string>
+    <string name="fresh_title">Productos sin fecha</string>
+    <string name="fresh_body">Les pongo una fecha aproximada que puedes cambiar después.</string>
+    <string name="fresh_other">Otro</string>
+    <plurals name="fresh_days">
+        <item quantity="one">≈ %d día</item>
+        <item quantity="other">≈ %d días</item>
+    </plurals>
+
     <!-- Detail -->
     <string name="detail_expiry">Caducidad</string>
     <string name="detail_where">Dónde está</string>
