@@ -7,6 +7,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
 
@@ -46,7 +47,16 @@ class LocalImageStore @Inject constructor(@ApplicationContext private val contex
         }
     }
 
-    private fun newFile(): File = File(File(context.filesDir, DIRECTORY).apply { mkdirs() }, "${UUID.randomUUID()}.jpg")
+    /** Deletes every picture of the app made before [olderThan] whose address is not in [keep]. */
+    suspend fun deleteAllBut(keep: Set<String>, olderThan: Instant) = withContext(Dispatchers.IO) {
+        directory().listFiles().orEmpty()
+            .filter { it.lastModified() < olderThan.toEpochMilli() && Uri.fromFile(it).toString() !in keep }
+            .forEach { it.delete() }
+    }
+
+    private fun directory(): File = File(context.filesDir, DIRECTORY)
+
+    private fun newFile(): File = File(directory().apply { mkdirs() }, "${UUID.randomUUID()}.jpg")
 
     private companion object {
         const val DIRECTORY = "images"
