@@ -1,6 +1,13 @@
 package com.burixer85.minevera.review.presentation
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -53,5 +60,25 @@ class ReviewScreenTest {
         show(ReviewUiState(listOf(item(1, "Queso curado", 1, Confidence.LOW))))
 
         compose.onNodeWithText("¿Es esta la fecha?").assertIsDisplayed()
+    }
+
+    @Test
+    fun `unnamed row stays open while the name is typed`() {
+        compose.setContent {
+            var items by remember { mutableStateOf(listOf(item(1, "", 1))) }
+            MiNeveraTheme {
+                ReviewScreen(
+                    state = ReviewUiState(items), onBack = {},
+                    onName = { id, name -> items = items.map { if (it.tempId == id) it.copy(name = name) else it } },
+                    onDate = { _, _ -> }, onLocation = { _, _ -> }, onQuantity = { _, _ -> }, onRemove = {}, onSave = {},
+                )
+            }
+        }
+
+        compose.onNode(hasSetTextAction()).performTextInput("L")
+        compose.onNode(hasSetTextAction()).performTextInput("eche")
+
+        compose.onNode(hasSetTextAction()).assertIsDisplayed()
+        compose.onNode(hasSetTextAction() and hasText("Leche")).assertExists()
     }
 }

@@ -85,6 +85,8 @@ fun ReviewScreen(
     onSave: () -> Unit,
 ) {
     var expandedId by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Rows that arrived without a name stay open until closed, so typing the first letter does not fold them away.
+    var openUntilClosed by remember { mutableStateOf(state.items.filter { it.name.isBlank() }.map { it.tempId }.toSet()) }
     var pickingDateFor by remember { mutableStateOf<ScannedItem?>(null) }
 
     Box(Modifier.fillMaxSize().background(AppColors.Background)) {
@@ -112,8 +114,12 @@ fun ReviewScreen(
                         if (index > 0) HorizontalDivider(color = AppColors.Divider, modifier = Modifier.padding(horizontal = 16.dp))
                         ReviewRow(
                             item = item,
-                            expanded = expandedId == item.tempId || item.name.isBlank(),
-                            onToggle = { expandedId = if (expandedId == item.tempId) null else item.tempId },
+                            expanded = expandedId == item.tempId || item.tempId in openUntilClosed || item.name.isBlank(),
+                            onToggle = {
+                                val open = expandedId == item.tempId || item.tempId in openUntilClosed
+                                openUntilClosed = openUntilClosed - item.tempId
+                                expandedId = if (open) null else item.tempId
+                            },
                             onPickDate = { pickingDateFor = item },
                             onName = { onName(item.tempId, it) },
                             onLocation = { onLocation(item.tempId, it) },
