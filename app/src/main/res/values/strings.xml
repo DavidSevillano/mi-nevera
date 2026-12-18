@@ -116,6 +116,18 @@
         <item quantity="other">Guardar %d productos</item>
     </plurals>
 
+    <!-- Done -->
+    <string name="done_title">¡Compra guardada!</string>
+    <plurals name="done_count">
+        <item quantity="one">%1$d producto en %2$s</item>
+        <item quantity="other">%1$d productos en %2$s</item>
+    </plurals>
+    <string name="done_first_expiring">Lo primero que caduca</string>
+    <string name="done_reminder">%1$s · te aviso %2$s</string>
+    <string name="done_saved_month">salvados este mes</string>
+    <string name="done_thrown_month">tirados este mes</string>
+    <string name="done_see_fridge">Ver mi nevera</string>
+
     <!-- Detail -->
     <string name="detail_expiry">Caducidad</string>
     <string name="detail_where">Dónde está</string>

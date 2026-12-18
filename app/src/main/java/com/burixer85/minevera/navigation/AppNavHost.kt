@@ -1,15 +1,11 @@
 package com.burixer85.minevera.navigation
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.burixer85.minevera.detail.presentation.DetailRoute as DetailScreenRoute
+import com.burixer85.minevera.done.presentation.DoneRoute as DoneScreenRoute
 import com.burixer85.minevera.home.presentation.HomeRoute as HomeScreenRoute
 import com.burixer85.minevera.review.presentation.ReviewRoute as ReviewScreenRoute
 import com.burixer85.minevera.scan.presentation.ScanRoute as ScanScreenRoute
@@ -43,11 +39,12 @@ fun AppNavHost(clock: Clock) {
                 },
             )
         }
-        composable<DoneRoute> { Placeholder("Listo") }
+        composable<DoneRoute> {
+            DoneScreenRoute(
+                onHome = {
+                    navController.navigate(HomeRoute) { popUpTo<HomeRoute> { inclusive = true } }
+                },
+            )
+        }
     }
-}
-
-@Composable
-private fun Placeholder(name: String) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(name) }
 }
