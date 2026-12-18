@@ -202,6 +202,18 @@ class ScanViewModel @Inject constructor(
 
     fun onPlusOne() = store.incrementLast()
 
+    /** Another unit of the last product with a date of its own: only that date is left to scan. */
+    fun onOtherDate() {
+        if (_state.value.step != ScanStep.PRODUCT) return
+        val last = store.items.value.lastOrNull() ?: return
+        startDateStep(
+            CurrentProduct(
+                barcode = last.barcode, name = last.name, brand = last.brand, imageUrl = last.imageUrl,
+                packageSize = last.packageSize, emoji = last.emoji, location = last.location, loading = false,
+            ),
+        )
+    }
+
     fun onToggleTorch() = _state.update { it.copy(torchOn = !it.torchOn) }
 
     fun onFinish() {

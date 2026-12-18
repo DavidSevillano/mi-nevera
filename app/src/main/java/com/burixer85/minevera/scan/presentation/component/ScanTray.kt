@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.EditCalendar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -56,6 +57,7 @@ fun ScanTray(
     state: ScanUiState,
     onManualName: (String) -> Unit,
     onPlusOne: () -> Unit,
+    onOtherDate: () -> Unit,
     onCancelProduct: () -> Unit,
     onNoDate: () -> Unit,
     onManualDate: () -> Unit,
@@ -66,7 +68,7 @@ fun ScanTray(
         val current = state.current
         when {
             current != null -> CurrentRow(current, onManualName, onCancelProduct)
-            state.lastAdded != null -> LastAddedRow(state.lastAdded, onPlusOne)
+            state.lastAdded != null -> LastAddedRow(state.lastAdded, onPlusOne, onOtherDate)
             else -> Text(
                 stringResource(R.string.scan_first_product),
                 style = AppType.Body14,
@@ -157,7 +159,7 @@ private fun CurrentRow(current: CurrentProduct, onManualName: (String) -> Unit, 
 }
 
 @Composable
-private fun LastAddedRow(item: ScannedItem, onPlusOne: () -> Unit) {
+private fun LastAddedRow(item: ScannedItem, onPlusOne: () -> Unit, onOtherDate: () -> Unit) {
     val name = item.name.ifBlank { stringResource(R.string.scan_unnamed) }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
         ProductThumb(item.emoji, item.imageUrl, size = 48.dp)
@@ -177,6 +179,24 @@ private fun LastAddedRow(item: ScannedItem, onPlusOne: () -> Unit) {
                 else -> stringResource(R.string.scan_date_read, date) to AppColors.Ok
             }
             Text(label, style = AppType.Label12.bold().tabular(), color = color)
+        }
+        Spacer(Modifier.size(8.dp))
+        // Same product, different date: a unit of its own instead of one more of the same.
+        Surface(
+            onClick = onOtherDate,
+            shape = RoundedCornerShape(14.dp),
+            color = AppColors.AccentSoft,
+            border = BorderStroke(1.dp, AppColors.Accent.copy(alpha = 0.12f)),
+            modifier = Modifier.height(48.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 10.dp),
+            ) {
+                Icon(Icons.Rounded.EditCalendar, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.scan_other_date), style = AppType.Label12.bold(), color = AppColors.Accent)
+            }
         }
         Spacer(Modifier.size(8.dp))
         val description = stringResource(R.string.scan_plus_one)

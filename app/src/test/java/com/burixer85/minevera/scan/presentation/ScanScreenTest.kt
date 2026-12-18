@@ -54,6 +54,7 @@ class ScanScreenTest {
         state: ScanUiState,
         permissionGranted: Boolean = true,
         onPlusOne: () -> Unit = {},
+        onOtherDate: () -> Unit = {},
         onCancelProduct: () -> Unit = {},
         onAcceptDetectedDate: () -> Unit = {},
         onKnownProductPicked: (KnownProduct) -> Unit = {},
@@ -73,6 +74,7 @@ class ScanScreenTest {
                 onFreshPicked = { _, _ -> },
                 onManualEntry = { _, _, _ -> },
                 onPlusOne = onPlusOne,
+                onOtherDate = onOtherDate,
                 onCancelProduct = onCancelProduct,
                 onAcceptDetectedDate = onAcceptDetectedDate,
                 onKnownProductPicked = onKnownProductPicked,
@@ -107,6 +109,16 @@ class ScanScreenTest {
         compose.onNodeWithContentDescription("Sumar una unidad").performClick()
 
         assertEquals(1, plus)
+    }
+
+    @Test
+    fun `other date button calls onOtherDate`() {
+        var other = 0
+        show(ScanUiState(lastAdded = yogurt, sessionCount = 1), onOtherDate = { other++ })
+
+        compose.onNodeWithText("Otra fecha").performClick()
+
+        assertEquals(1, other)
     }
 
     @Test

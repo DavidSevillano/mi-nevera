@@ -329,6 +329,37 @@ class ScanViewModelTest {
     }
 
     @Test
+    fun `other date asks again only for the date and keeps both units apart`() = runTest {
+        val vm = viewModel()
+        scanBarcode(vm, MILK)
+        vm.onManualDate(today.plusDays(5))
+        runCurrent()
+        val first = store.items.value.single()
+
+        vm.onOtherDate()
+        assertEquals(ScanStep.DATE, vm.state.value.step)
+        assertEquals(first.name, vm.state.value.current?.name)
+        vm.onManualDate(today.plusDays(9))
+        runCurrent()
+
+        val items = store.items.value
+        assertEquals(2, items.size)
+        assertEquals(listOf(MILK, MILK), items.map { it.barcode })
+        assertEquals(listOf(first.name, first.name), items.map { it.name })
+        assertEquals(listOf(today.plusDays(5), today.plusDays(9)), items.map { it.expiryDate })
+        assertEquals(listOf(1, 1), items.map { it.quantity })
+    }
+
+    @Test
+    fun `other date does nothing before any product is scanned`() = runTest {
+        val vm = viewModel()
+
+        vm.onOtherDate()
+
+        assertEquals(ScanStep.PRODUCT, vm.state.value.step)
+    }
+
+    @Test
     fun `manual date is highlighted after four seconds without a date`() = runTest {
         val vm = viewModel()
         scanBarcode(vm, MILK)
