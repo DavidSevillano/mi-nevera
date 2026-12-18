@@ -1,0 +1,126 @@
+# Mi Nevera 🧊
+
+**Mi Nevera** is a native Android app that keeps track of what's in your fridge and when it expires. You get home from the supermarket, open *shopping mode* and point the camera at each product: it reads the barcode, then the printed expiry date, and moves on to the next one by itself. No typing, no adding products one by one. The home screen then tells you what to eat first, and a daily reminder warns you before anything goes off.
+
+[![CI](https://github.com/DavidSevillano/MiNevera/actions/workflows/ci.yml/badge.svg)](https://github.com/DavidSevillano/MiNevera/actions/workflows/ci.yml)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.0-blue?logo=kotlin)
+![Compose](https://img.shields.io/badge/Jetpack-Compose-orange?logo=jetpackcompose)
+![Material3](https://img.shields.io/badge/Material-3-purple?logo=materialdesign)
+![minSdk](https://img.shields.io/badge/minSdk-26-green?logo=android)
+
+---
+
+## 📱 Screenshots
+
+| Home | Shopping mode | Review | Saved |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/home.png" width="200" alt="Home screen grouped by urgency"/> | <img src="docs/screenshots/scan.png" width="200" alt="Shopping mode reading an expiry date"/> | <img src="docs/screenshots/review.png" width="200" alt="Review before saving"/> | <img src="docs/screenshots/done.png" width="200" alt="Shopping saved summary"/> |
+
+---
+
+## ✨ Features
+
+- 📷 **Shopping mode:** the camera stays open the whole time. Barcode first, then the expiry date, then the next product. A tray at the bottom shows what you have scanned so far.
+- 🔢 **One item with a quantity:** four identical yogurts are one row with `×4`. Tap **+1** instead of scanning the same thing again; the same barcode left in front of the camera is never counted twice.
+- 🥬 **Fresh food without a date:** pick it from a grid (lettuce, chicken, bread…) and it gets a sensible estimated date you can change later.
+- ✅ **Review before saving:** every product in one list. Only the dates the app is not sure about are highlighted in amber.
+- 🍽️ **Eat this first:** the home screen puts what expires today or tomorrow at the top, then *this week* and *later*, with filters for fridge, freezer and pantry.
+- 🔔 **Daily reminder:** one notification a day, at the time you choose, listing what expires today and tomorrow.
+- 📊 **Food saved this month:** every product marked as eaten before its date counts as saved; thrown away ones count too.
+- 🚫 **No camera? No problem:** if the permission is denied, products can still be added by hand.
+
+---
+
+## 🔍 How the expiry date is read
+
+Reading a date from a curved yoghurt lid under supermarket lighting is the hard part, so it is done in three steps, all on the device:
+
+1. **ML Kit text recognition** returns the lines of text in each camera frame.
+2. **`ExpiryDateParser`** finds every date in those lines (`12/01/27`, `12.01.2027`, `12 ENE 2027`, `01/2027`…), fixes common OCR mistakes (`O`→`0`, `I`→`1`…), and throws away anything that looks like a **lot number** or a **production date** (`LOTE`, `ENV.`, `FAB.`…). Dates next to words like `CAD` or `CONSUMIR PREFERENTEMENTE` win. If it is still unsure, the date is marked as *low confidence* and the review screen asks you to check it.
+3. **`ConsensusFilter`** only accepts a barcode or a date once it has been read the same on **three consecutive frames**, so a single misread frame never becomes a product.
+
+Product names, brands and pictures come from [Open Food Facts](https://world.openfoodfacts.org/) and are cached locally. The lookup never blocks scanning: if the network is slow or off, you keep scanning and the name is filled in when it arrives (or you type it).
+
+---
+
+## 🏗️ Architecture
+
+MVVM with unidirectional data flow: each screen has a `ViewModel` that exposes a single `StateFlow<UiState>`, and stateless Composables that receive that state and callbacks, which keeps every screen testable without a device.
+
+```
+ Composable screen  ──events──▶  ViewModel  ──▶  Repository / use case  ──▶  Room · Open Food Facts · DataStore
+        ▲                            │
+        └────── StateFlow<UiState> ◀─┘
+```
+
+Code is organised **by feature**, each with its own layers:
+
+```
+com.burixer85.minevera
+├── core/        models, urgency rules, Room database, repository, DI modules, theme and shared components
+├── home/        list grouped by urgency, search and location filters
+├── detail/      edit a product, mark it as eaten or thrown away
+├── scan/        camera, ML Kit analyzer, date parser, frame consensus, Open Food Facts lookup
+├── review/      confirm the whole shopping before saving
+├── done/        "shopping saved" summary and monthly stats
+├── reminders/   WorkManager daily reminder and notification time
+└── navigation/  type-safe routes with Navigation Compose
+```
+
+---
+
+## 🛠 Tech stack
+
+- **Language:** Kotlin 2.0 · Coroutines & Flow
+- **UI:** Jetpack Compose · Material 3 · Navigation Compose (type-safe `@Serializable` routes) · Coil
+- **Architecture:** MVVM · Hilt for dependency injection
+- **Camera & vision:** CameraX · ML Kit Barcode Scanning · ML Kit Text Recognition (bundled, works offline)
+- **Data:** Room · DataStore · Ktor client + kotlinx.serialization (Open Food Facts API)
+- **Background work:** WorkManager with Hilt workers
+- **Testing:** JUnit 4 · kotlinx-coroutines-test · Turbine · Robolectric · Compose UI tests · Ktor MockEngine
+- **CI:** GitHub Actions running lint, unit tests and a debug build on every push and pull request to `main`
+
+---
+
+## 🧪 Tests
+
+113 unit and UI tests run on the JVM, no emulator needed:
+
+```bash
+./gradlew testDebugUnitTest
+```
+
+They cover the date parser (separators, month names, lot and production dates, OCR fixes), frame consensus, urgency and monthly statistics, the Room repository (merging quantities, consuming the last unit), the Open Food Facts client (found, not found, timeout, cache), every ViewModel (including scan timing such as the 3‑second cooldown for the same barcode) and the main screens with Compose UI tests on Robolectric.
+
+---
+
+## 🔒 Privacy
+
+Camera frames are processed on the phone and never stored or uploaded. The only data that leaves the device is the barcode number, sent to Open Food Facts to get the product name. There are no accounts, ads or analytics.
+
+---
+
+## ▶️ Build
+
+Requirements: Android Studio (or JDK 17+) and the Android SDK.
+
+```bash
+git clone https://github.com/DavidSevillano/MiNevera.git
+cd MiNevera
+./gradlew installDebug
+```
+
+Debug builds show a *Cargar datos de ejemplo* (load sample data) button on the empty home screen to try the app without scanning.
+
+---
+
+## 👤 Author
+
+**BuriDeveloper**
+- **LinkedIn:** [My LinkedIn profile](https://www.linkedin.com/in/david-sevillano-domínguez-a7a432244/)
+
+---
+
+## 📄 License
+
+This project is licensed under the MIT License, see [LICENSE](LICENSE). Product data from Open Food Facts is available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
