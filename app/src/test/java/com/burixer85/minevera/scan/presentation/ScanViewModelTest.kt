@@ -10,6 +10,7 @@ import com.burixer85.minevera.scan.domain.FreshProduce
 import com.burixer85.minevera.scan.domain.ProductInfo
 import com.burixer85.minevera.scan.domain.ProductLookup
 import com.burixer85.minevera.scan.domain.ShoppingSessionStore
+import com.burixer85.minevera.scan.domain.SessionFile
 import com.burixer85.minevera.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -24,6 +25,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.io.File
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -36,7 +38,7 @@ class ScanViewModelTest {
 
     private val clock = Clock.fixed(Instant.parse("2026-12-18T10:00:00Z"), ZoneOffset.UTC)
     private val today = LocalDate.of(2026, 12, 18)
-    private val store = ShoppingSessionStore(clock)
+    private val store = ShoppingSessionStore(clock, SessionFile(File.createTempFile("session", ".json").apply { delete(); deleteOnExit() }))
     private val lookup = FakeLookup()
 
     private val milk = ProductInfo(

@@ -7,6 +7,7 @@ import com.burixer85.minevera.review.domain.LastSaveHolder
 import com.burixer85.minevera.scan.domain.Confidence
 import com.burixer85.minevera.scan.domain.ScannedItem
 import com.burixer85.minevera.scan.domain.ShoppingSessionStore
+import com.burixer85.minevera.scan.domain.SessionFile
 import com.burixer85.minevera.testing.FakeFoodRepository
 import com.burixer85.minevera.testing.MainDispatcherRule
 import kotlinx.coroutines.test.runTest
@@ -16,6 +17,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.io.File
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -29,7 +31,7 @@ class ReviewViewModelTest {
     private val start = Instant.parse("2026-12-18T10:00:00Z")
     private val startClock = Clock.fixed(start, ZoneOffset.UTC)
     private val saveClock = Clock.fixed(start.plusSeconds(100), ZoneOffset.UTC)
-    private val store = ShoppingSessionStore(startClock).apply { start() }
+    private val store = ShoppingSessionStore(startClock, SessionFile(File.createTempFile("session", ".json").apply { delete(); deleteOnExit() })).apply { start() }
     private val repo = FakeFoodRepository(saveClock)
     private val holder = LastSaveHolder()
 

@@ -5,7 +5,10 @@ import com.burixer85.minevera.core.domain.model.StorageLocation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -13,8 +16,12 @@ import java.time.ZoneOffset
 
 class ShoppingSessionStoreTest {
 
+    @get:Rule val tmp = TemporaryFolder()
+
     private val now = Instant.parse("2026-12-18T10:00:00Z")
-    private val store = ShoppingSessionStore(Clock.fixed(now, ZoneOffset.UTC))
+    private val clock = Clock.fixed(now, ZoneOffset.UTC)
+    private val file by lazy { SessionFile(File(tmp.root, "session.json")) }
+    private val store by lazy { ShoppingSessionStore(clock, file) }
 
     private fun scanned(name: String, quantity: Int = 1) = ScannedItem(
         tempId = 0, barcode = null, name = name, brand = null, imageUrl = null, packageSize = null,
@@ -100,5 +107,40 @@ class ShoppingSessionStoreTest {
         assertEquals(item.expiryDate, new.expiryDate)
         assertEquals(DateSource.SCANNED, new.dateSource)
         assertEquals(3, new.quantity)
+    }
+
+    @Test
+    fun `session survives the app being closed`() {
+        store.start()
+        store.add(scanned("Leche"))
+        store.add(scanned("Pan"))
+        store.incrementLast()
+
+        val reopened = ShoppingSessionStore(Clock.offset(clock, java.time.Duration.ofHours(1)), file)
+        reopened.add(scanned("Huevos"))
+
+        assertEquals(listOf("Leche", "Pan", "Huevos"), reopened.items.value.map { it.name })
+        assertEquals(2, reopened.items.value[1].quantity)
+        assertEquals(listOf(1L, 2L, 3L), reopened.items.value.map { it.tempId })
+        assertEquals(now, reopened.startedAt)
+    }
+
+    @Test
+    fun `saved session is not restored`() {
+        store.start()
+        store.add(scanned("Leche"))
+        store.clear()
+
+        val reopened = ShoppingSessionStore(clock, file)
+
+        assertTrue(reopened.items.value.isEmpty())
+        assertNull(reopened.startedAt)
+    }
+
+    @Test
+    fun `unreadable session file starts empty`() {
+        File(tmp.root, "session.json").writeText("{not json")
+
+        assertTrue(store.items.value.isEmpty())
     }
 }
