@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -239,7 +240,8 @@ fun ScanScreen(
                 Viewfinder(
                     detectedDate = state.detectedDateText.takeIf { state.step == ScanStep.DATE },
                     onAcceptDate = onAcceptDetectedDate,
-                    modifier = Modifier.padding(horizontal = 40.dp, vertical = 24.dp),
+                    // It gives up height first when a large font leaves no room for the tray.
+                    modifier = Modifier.weight(VIEWFINDER_WEIGHT, fill = false).padding(horizontal = 40.dp, vertical = 24.dp),
                 )
                 Text(
                     stringResource(if (state.step == ScanStep.PRODUCT) R.string.scan_hint_product else R.string.scan_hint_date),
@@ -381,10 +383,13 @@ private fun RoundIconButton(icon: ImageVector, description: String, onClick: () 
     }
 }
 
+// Against the spacer under it (weight 1), so the viewfinder keeps its full height whenever it fits.
+private const val VIEWFINDER_WEIGHT = 4f
+
 /** Rounded corner brackets; the date being read shows in the middle so the user sees what the camera sees. */
 @Composable
 private fun Viewfinder(detectedDate: String?, onAcceptDate: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxWidth().heightIn(max = 200.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val arm = 28.dp.toPx()
             val stroke = 4.dp.toPx()

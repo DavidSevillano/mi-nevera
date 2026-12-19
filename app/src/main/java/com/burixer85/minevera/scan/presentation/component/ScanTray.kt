@@ -174,74 +174,77 @@ private fun CurrentRow(current: CurrentProduct, onManualName: (String) -> Unit, 
 @Composable
 private fun LastAddedRow(item: ScannedItem, onPlusOne: () -> Unit, onOtherDate: () -> Unit, onChangeDate: () -> Unit) {
     val name = item.name.ifBlank { stringResource(R.string.scan_unnamed) }
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
-        Box {
-            ProductThumb(item.emoji, item.imageUrl, size = 48.dp)
-            if (item.quantity > 1) CountBadge(item.quantity, Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp))
-        }
-        Spacer(Modifier.size(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                name,
-                style = AppType.Body14.bold(),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val date = item.expiryDate.shortLabel()
-            val (label, color) = when {
-                item.dateSource == DateSource.ESTIMATED -> stringResource(R.string.scan_date_estimated, date) to AppColors.Ink60
-                item.dateSource == DateSource.MANUAL -> stringResource(R.string.scan_date_manual, date) to AppColors.Ink60
-                item.confidence == Confidence.LOW -> stringResource(R.string.scan_date_check, date) to AppColors.Warn
-                else -> stringResource(R.string.scan_date_read, date) to AppColors.Ok
+    // The buttons go under the product, so a large font never squeezes its name and date.
+    Column(Modifier.padding(bottom = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box {
+                ProductThumb(item.emoji, item.imageUrl, size = 48.dp)
+                if (item.quantity > 1) CountBadge(item.quantity, Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp))
             }
-            // A date read wrong is fixed right here, without waiting for the review at the end.
-            val changeDate = stringResource(R.string.scan_change_date)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onChangeDate)
-                    .semantics(mergeDescendants = true) { contentDescription = changeDate }
-                    .padding(vertical = 4.dp),
+            Spacer(Modifier.size(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    name,
+                    style = AppType.Body14.bold(),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val date = item.expiryDate.shortLabel()
+                val (label, color) = when {
+                    item.dateSource == DateSource.ESTIMATED -> stringResource(R.string.scan_date_estimated, date) to AppColors.Ink60
+                    item.dateSource == DateSource.MANUAL -> stringResource(R.string.scan_date_manual, date) to AppColors.Ink60
+                    item.confidence == Confidence.LOW -> stringResource(R.string.scan_date_check, date) to AppColors.Warn
+                    else -> stringResource(R.string.scan_date_read, date) to AppColors.Ok
+                }
+                // A date read wrong is fixed right here, without waiting for the review at the end.
+                val changeDate = stringResource(R.string.scan_change_date)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onChangeDate)
+                        .semantics(mergeDescendants = true) { contentDescription = changeDate }
+                        .padding(vertical = 4.dp),
+                ) {
+                    Text(label, style = AppType.Label12.bold().tabular(), color = color)
+                    Spacer(Modifier.size(4.dp))
+                    Icon(Icons.Rounded.Edit, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+            // Same product, different date: a unit of its own instead of one more of the same.
+            Surface(
+                onClick = onOtherDate,
+                shape = RoundedCornerShape(14.dp),
+                color = AppColors.AccentSoft,
+                border = BorderStroke(1.dp, AppColors.Accent.copy(alpha = 0.12f)),
+                modifier = Modifier.weight(1f).height(48.dp),
             ) {
-                Text(label, style = AppType.Label12.bold().tabular(), color = color)
-                Spacer(Modifier.size(4.dp))
-                Icon(Icons.Rounded.Edit, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 10.dp),
+                ) {
+                    Icon(Icons.Rounded.EditCalendar, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.scan_other_date), style = AppType.Label12.bold(), color = AppColors.Accent)
+                }
             }
-        }
-        Spacer(Modifier.size(8.dp))
-        // Same product, different date: a unit of its own instead of one more of the same.
-        Surface(
-            onClick = onOtherDate,
-            shape = RoundedCornerShape(14.dp),
-            color = AppColors.AccentSoft,
-            border = BorderStroke(1.dp, AppColors.Accent.copy(alpha = 0.12f)),
-            modifier = Modifier.height(48.dp),
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 10.dp),
+            val haptics = LocalHapticFeedback.current
+            val description = stringResource(R.string.scan_plus_one)
+            Surface(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onPlusOne()
+                },
+                shape = RoundedCornerShape(14.dp),
+                color = AppColors.AccentSoft,
+                border = BorderStroke(1.dp, AppColors.Accent.copy(alpha = 0.12f)),
+                modifier = Modifier.weight(1f).height(48.dp).semantics { contentDescription = description },
             ) {
-                Icon(Icons.Rounded.EditCalendar, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.scan_other_date), style = AppType.Label12.bold(), color = AppColors.Accent)
-            }
-        }
-        Spacer(Modifier.size(8.dp))
-        val haptics = LocalHapticFeedback.current
-        val description = stringResource(R.string.scan_plus_one)
-        Surface(
-            onClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onPlusOne()
-            },
-            shape = RoundedCornerShape(14.dp),
-            color = AppColors.AccentSoft,
-            border = BorderStroke(1.dp, AppColors.Accent.copy(alpha = 0.12f)),
-            modifier = Modifier.size(48.dp).semantics { contentDescription = description },
-        ) {
-            Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                Text("+1", style = AppType.Title17, color = AppColors.Accent)
+                Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    Text("+1", style = AppType.Title17, color = AppColors.Accent)
+                }
             }
         }
     }
