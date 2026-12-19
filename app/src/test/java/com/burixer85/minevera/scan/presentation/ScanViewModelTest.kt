@@ -564,6 +564,57 @@ class ScanViewModelTest {
         }
     }
 
+    private val steaks = KnownProduct(
+        barcode = null, name = "Filetes de ternera", brand = null, imageUrl = "file:///steaks.jpg", packageSize = null,
+        emoji = "🥩", location = StorageLocation.FRIDGE, usualDays = 3,
+    )
+    private val eggs = steaks.copy(name = "Huevos camperos", emoji = "🥚", imageUrl = null, usualDays = null)
+
+    @Test
+    fun `a product of mine with no date is added in one tap`() = runTest {
+        val vm = viewModel()
+
+        vm.onOwnProductPicked(steaks)
+
+        val item = store.items.value.single()
+        assertEquals("Filetes de ternera", item.name)
+        assertEquals("file:///steaks.jpg", item.imageUrl)
+        assertEquals(today.plusDays(3), item.expiryDate)
+        assertEquals(DateSource.ESTIMATED, item.dateSource)
+        assertEquals(ScanStep.PRODUCT, vm.state.value.step)
+    }
+
+    @Test
+    fun `a product of mine with a date on the pack asks for it`() = runTest {
+        val vm = viewModel()
+
+        vm.onOwnProductPicked(eggs)
+
+        assertEquals(ScanStep.DATE, vm.state.value.step)
+        assertEquals("Huevos camperos", vm.state.value.current!!.name)
+        assertTrue(store.items.value.isEmpty())
+    }
+
+    @Test
+    fun `a product made in the scanner is kept for next time`() = runTest {
+        val vm = viewModel()
+
+        vm.onCreateProduct(steaks)
+        runCurrent()
+
+        assertEquals(listOf(steaks), repo.knownProducts.value)
+        assertEquals(listOf("Filetes de ternera"), store.items.value.map { it.name })
+    }
+
+    @Test
+    fun `only products without a barcode are offered as my own`() = runTest {
+        repo.knownProducts.value = listOf(panettone, steaks)
+        val vm = viewModel()
+        runCurrent()
+
+        assertEquals(listOf(steaks), vm.state.value.ownProducts)
+    }
+
     @Test
     fun `products saved before are offered in the scanner`() = runTest {
         repo.knownProducts.value = listOf(panettone)

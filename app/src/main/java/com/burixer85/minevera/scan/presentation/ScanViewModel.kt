@@ -43,7 +43,7 @@ class ScanViewModel @Inject constructor(
     private val parser: ExpiryDateParser,
     private val lookup: ProductLookup,
     private val store: ShoppingSessionStore,
-    repository: FoodRepository,
+    private val repository: FoodRepository,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -181,6 +181,28 @@ class ScanViewModel @Inject constructor(
     fun onKnownProductPicked(product: KnownProduct) {
         if (_state.value.step != ScanStep.PRODUCT) return
         startDateStep(product.toCurrentProduct())
+    }
+
+    /** One of the user's own products: with a usual duration it goes straight in, otherwise only its date is missing. */
+    fun onOwnProductPicked(product: KnownProduct) {
+        if (_state.value.step != ScanStep.PRODUCT) return
+        val days = product.usualDays ?: return startDateStep(product.toCurrentProduct())
+        store.add(
+            ScannedItem(
+                tempId = 0, barcode = null, name = product.name, brand = product.brand, imageUrl = product.imageUrl,
+                packageSize = product.packageSize, emoji = product.emoji, expiryDate = today.plusDays(days.toLong()),
+                dateSource = DateSource.ESTIMATED, confidence = Confidence.HIGH, location = product.location, quantity = 1,
+            ),
+        )
+        _effects.trySend(ScanEffect.Haptic)
+    }
+
+    /** A product made here by hand (eggs, a tapper…): kept for next time and added now. */
+    fun onCreateProduct(product: KnownProduct) {
+        if (product.name.isBlank()) return
+        val trimmed = product.copy(name = product.name.trim())
+        viewModelScope.launch { repository.saveProduct(trimmed) }
+        onOwnProductPicked(trimmed)
     }
 
     private fun KnownProduct.toCurrentProduct() = CurrentProduct(

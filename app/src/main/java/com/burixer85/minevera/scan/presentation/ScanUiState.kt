@@ -29,7 +29,10 @@ data class ScanUiState(
     val knownProducts: List<KnownProduct> = emptyList(),
     /** Products scanned last time and never saved: the screen asks whether to go on with them or start over. */
     val leftFromLastTime: Int = 0,
-)
+) {
+    /** The products the user made by hand (no barcode), offered in the "Sin código" sheet. */
+    val ownProducts: List<KnownProduct> get() = knownProducts.filter { it.barcode == null }
+}
 
 sealed interface ScanEffect {
     data object Haptic : ScanEffect
