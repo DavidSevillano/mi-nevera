@@ -158,6 +158,7 @@ fun ScanRoute(
         onCancelProduct = viewModel::onCancelProduct,
         onAcceptDetectedDate = viewModel::onAcceptDetectedDate,
         onKnownProductPicked = viewModel::onKnownProductPicked,
+        onChangeLastDate = viewModel::onChangeLastDate,
         onPaused = viewModel::onPaused,
         onFinish = viewModel::onFinish,
         cameraContent = { CameraPreview(analyzer, state.torchOn, Modifier.fillMaxSize()) },
@@ -185,6 +186,7 @@ fun ScanScreen(
     onCancelProduct: () -> Unit,
     onAcceptDetectedDate: () -> Unit,
     onKnownProductPicked: (KnownProduct) -> Unit,
+    onChangeLastDate: (LocalDate) -> Unit,
     onPaused: (Boolean) -> Unit,
     onFinish: () -> Unit,
     cameraContent: @Composable () -> Unit,
@@ -193,7 +195,8 @@ fun ScanScreen(
     var showManualEntry by remember { mutableStateOf(false) }
     var pickingDate by remember { mutableStateOf(false) }
     var showKnownProducts by remember { mutableStateOf(false) }
-    val dialogOpen = showFreshPicker || showManualEntry || pickingDate || showKnownProducts || state.leftFromLastTime > 0
+    var changingLastDate by remember { mutableStateOf(false) }
+    val dialogOpen = showFreshPicker || showManualEntry || pickingDate || changingLastDate || showKnownProducts || state.leftFromLastTime > 0
     LaunchedEffect(dialogOpen) { onPaused(dialogOpen) }
 
     Box(Modifier.fillMaxSize().background(CameraBackground)) {
@@ -277,6 +280,7 @@ fun ScanScreen(
                 onCancelProduct = onCancelProduct,
                 onNoDate = { showFreshPicker = true },
                 onManualDate = { pickingDate = true },
+                onChangeLastDate = { changingLastDate = true },
                 onFinish = onFinish,
                 modifier = Modifier.padding(12.dp),
             )
@@ -318,6 +322,10 @@ fun ScanScreen(
     }
     if (pickingDate) {
         ExpiryDatePickerDialog(today, onPick = onManualDate, onDismiss = { pickingDate = false })
+    }
+    val lastAdded = state.lastAdded
+    if (changingLastDate && lastAdded != null) {
+        ExpiryDatePickerDialog(lastAdded.expiryDate, onPick = onChangeLastDate, onDismiss = { changingLastDate = false })
     }
     if (state.leftFromLastTime > 0) {
         // Closing the dialog any other way keeps them: nothing scanned is lost by accident.

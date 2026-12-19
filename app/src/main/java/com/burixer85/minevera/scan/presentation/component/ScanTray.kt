@@ -8,6 +8,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -25,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.EditCalendar
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -71,13 +74,14 @@ fun ScanTray(
     onNoDate: () -> Unit,
     onManualDate: () -> Unit,
     onFinish: () -> Unit,
+    onChangeLastDate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxWidth().card(radius = 28.dp, elevation = 0.dp).padding(16.dp)) {
         val current = state.current
         when {
             current != null -> CurrentRow(current, onManualName, onCancelProduct)
-            state.lastAdded != null -> LastAddedRow(state.lastAdded, onPlusOne, onOtherDate)
+            state.lastAdded != null -> LastAddedRow(state.lastAdded, onPlusOne, onOtherDate, onChangeLastDate)
             else -> Text(
                 stringResource(R.string.scan_first_product),
                 style = AppType.Body14,
@@ -168,7 +172,7 @@ private fun CurrentRow(current: CurrentProduct, onManualName: (String) -> Unit, 
 }
 
 @Composable
-private fun LastAddedRow(item: ScannedItem, onPlusOne: () -> Unit, onOtherDate: () -> Unit) {
+private fun LastAddedRow(item: ScannedItem, onPlusOne: () -> Unit, onOtherDate: () -> Unit, onChangeDate: () -> Unit) {
     val name = item.name.ifBlank { stringResource(R.string.scan_unnamed) }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
         Box {
@@ -190,7 +194,20 @@ private fun LastAddedRow(item: ScannedItem, onPlusOne: () -> Unit, onOtherDate: 
                 item.confidence == Confidence.LOW -> stringResource(R.string.scan_date_check, date) to AppColors.Warn
                 else -> stringResource(R.string.scan_date_read, date) to AppColors.Ok
             }
-            Text(label, style = AppType.Label12.bold().tabular(), color = color)
+            // A date read wrong is fixed right here, without waiting for the review at the end.
+            val changeDate = stringResource(R.string.scan_change_date)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onChangeDate)
+                    .semantics(mergeDescendants = true) { contentDescription = changeDate }
+                    .padding(vertical = 4.dp),
+            ) {
+                Text(label, style = AppType.Label12.bold().tabular(), color = color)
+                Spacer(Modifier.size(4.dp))
+                Icon(Icons.Rounded.Edit, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+            }
         }
         Spacer(Modifier.size(8.dp))
         // Same product, different date: a unit of its own instead of one more of the same.

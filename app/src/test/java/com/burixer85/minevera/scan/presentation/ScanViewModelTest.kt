@@ -419,6 +419,21 @@ class ScanViewModelTest {
     }
 
     @Test
+    fun `a date read wrong can be changed after the product is added`() = runTest {
+        val vm = viewModel()
+        scanBarcode(vm, MILK)
+        vm.onManualDate(today.plusDays(5))
+        runCurrent()
+
+        vm.onChangeLastDate(today.plusDays(40))
+
+        val item = store.items.value.single()
+        assertEquals(today.plusDays(40), item.expiryDate)
+        assertEquals(DateSource.MANUAL, item.dateSource)
+        assertEquals(Confidence.HIGH, item.confidence)
+    }
+
+    @Test
     fun `manual date is stored as manual with high confidence`() = runTest {
         val vm = viewModel()
         scanBarcode(vm, MILK)

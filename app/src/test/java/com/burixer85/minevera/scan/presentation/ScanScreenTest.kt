@@ -60,6 +60,7 @@ class ScanScreenTest {
         onCancelProduct: () -> Unit = {},
         onAcceptDetectedDate: () -> Unit = {},
         onKnownProductPicked: (KnownProduct) -> Unit = {},
+        onChangeLastDate: (LocalDate) -> Unit = {},
     ) = compose.setContent {
         MiNeveraTheme {
             ScanScreen(
@@ -82,6 +83,7 @@ class ScanScreenTest {
                 onCancelProduct = onCancelProduct,
                 onAcceptDetectedDate = onAcceptDetectedDate,
                 onKnownProductPicked = onKnownProductPicked,
+                onChangeLastDate = onChangeLastDate,
                 onPaused = {},
                 onFinish = {},
                 cameraContent = {},
@@ -119,6 +121,15 @@ class ScanScreenTest {
         show(ScanUiState(lastAdded = yogurt.copy(quantity = 1), sessionCount = 1))
 
         compose.onAllNodesWithText("×1").assertCountEquals(0)
+    }
+
+    @Test
+    fun `the date of the last product can be tapped to change it`() {
+        show(ScanUiState(lastAdded = yogurt, sessionCount = 1))
+
+        compose.onNodeWithContentDescription("Cambiar la fecha").performClick()
+
+        compose.onNodeWithText("Aceptar").assertIsDisplayed()
     }
 
     @Test

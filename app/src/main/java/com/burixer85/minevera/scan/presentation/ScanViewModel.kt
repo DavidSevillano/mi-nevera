@@ -215,6 +215,12 @@ class ScanViewModel @Inject constructor(
 
     fun onPlusOne() = store.incrementLast()
 
+    /** The date of the last product was read wrong: the one the user picks replaces it. */
+    fun onChangeLastDate(date: LocalDate) {
+        val last = store.items.value.lastOrNull() ?: return
+        store.update(last.copy(expiryDate = date, dateSource = DateSource.MANUAL, confidence = Confidence.HIGH))
+    }
+
     fun onGoOnWithLastTime() {
         store.resume()
         _state.update { it.copy(leftFromLastTime = 0) }
