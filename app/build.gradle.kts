@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -19,6 +21,15 @@ android {
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Firebase is optional: without these values in local.properties the app has no sharing.
+        val local = Properties().apply {
+            rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
+        }
+        fun firebase(key: String) = "\"${local.getProperty("firebase.$key", "")}\""
+        buildConfigField("String", "FIREBASE_API_KEY", firebase("apiKey"))
+        buildConfigField("String", "FIREBASE_APP_ID", firebase("appId"))
+        buildConfigField("String", "FIREBASE_PROJECT_ID", firebase("projectId"))
     }
 
     buildTypes {
@@ -80,6 +91,12 @@ dependencies {
     implementation(libs.androidx.hilt.work)
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.datastore.preferences)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.auth)
+    implementation(libs.kotlinx.coroutines.play.services)
+    // Firestore brings an empty ListenableFuture that would hide the one CameraX needs.
+    implementation(libs.guava)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
