@@ -19,6 +19,14 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Robolectric downloads its Android jars on the first test run; keeping
+      # them between runs avoids Maven Central's rate limit (HTTP 429).
+      - name: Cache Robolectric jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+
       - name: Lint, unit tests and build
         run: ./gradlew lintDebug testDebugUnitTest assembleDebug --console=plain
 
