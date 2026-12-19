@@ -52,8 +52,6 @@ import com.burixer85.minevera.core.presentation.component.PrimaryButton
 import com.burixer85.minevera.core.presentation.theme.AppColors
 import com.burixer85.minevera.core.presentation.theme.AppType
 import com.burixer85.minevera.core.presentation.theme.bold
-import com.burixer85.minevera.scan.domain.FreshProduce
-import com.burixer85.minevera.scan.domain.FreshProduceCatalog
 import java.time.LocalDate
 
 private const val DEFAULT_MANUAL_DAYS = 7L
@@ -110,15 +108,14 @@ fun ManualEntrySheet(
 }
 
 /**
- * Everything that has no barcode: the user's own products first (a tap adds them), then fresh produce with an
- * estimated date, and the way to make a new product or a tapper.
+ * Everything that has no barcode: the user's own products (a tap adds them) and the way to make a new product or a
+ * tapper.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NoCodeSheet(
     ownProducts: List<KnownProduct>,
     onPickOwn: (KnownProduct) -> Unit,
-    onPickFresh: (FreshProduce, String) -> Unit,
     onCreate: () -> Unit,
     onTapper: () -> Unit,
     onDismiss: () -> Unit,
@@ -138,7 +135,7 @@ fun NoCodeSheet(
         ) {
             Text(stringResource(R.string.no_code_title), style = AppType.Title17)
             Text(
-                stringResource(R.string.no_code_body),
+                stringResource(if (ownProducts.isEmpty()) R.string.no_code_empty else R.string.no_code_body),
                 style = AppType.Label12,
                 color = AppColors.Ink60,
                 modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
@@ -158,22 +155,6 @@ fun NoCodeSheet(
                         }
                         repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                     }
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-            SheetSection(stringResource(R.string.no_code_others))
-            FreshProduceCatalog.items.chunked(3).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-                    row.forEach { produce ->
-                        val name = stringResource(produce.nameRes)
-                        Tile(
-                            produce.emoji, name,
-                            pluralStringResource(R.plurals.fresh_days, produce.days, produce.days),
-                            { onPickFresh(produce, name) },
-                            Modifier.weight(1f),
-                        )
-                    }
-                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

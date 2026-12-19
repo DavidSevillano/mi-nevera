@@ -71,7 +71,7 @@ fun ScanTray(
     onPlusOne: () -> Unit,
     onOtherDate: () -> Unit,
     onCancelProduct: () -> Unit,
-    onNoDate: () -> Unit,
+    onNoCode: () -> Unit,
     onManualDate: () -> Unit,
     onFinish: () -> Unit,
     onChangeLastDate: () -> Unit,
@@ -110,7 +110,7 @@ fun ScanTray(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 16.dp)) {
             if (state.step == ScanStep.PRODUCT) {
-                TrayButton(stringResource(R.string.scan_no_code), onNoDate, Modifier.weight(1f))
+                TrayButton(stringResource(R.string.scan_no_code), onNoCode, Modifier.weight(1f))
             } else {
                 TrayButton(
                     text = stringResource(R.string.scan_manual_date),

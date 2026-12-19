@@ -77,7 +77,6 @@ class ScanScreenTest {
                 onToggleTorch = {},
                 onManualName = {},
                 onManualDate = {},
-                onFreshPicked = { _, _ -> },
                 onManualEntry = { _, _, _ -> },
                 onPlusOne = onPlusOne,
                 onOtherDate = onOtherDate,
@@ -155,6 +154,16 @@ class ScanScreenTest {
         compose.onNodeWithText("Filetes de ternera").performSemanticsAction(SemanticsActions.OnClick)
 
         assertEquals(steaks, picked)
+    }
+
+    @Test
+    fun `the no-code sheet only has the products the user made`() {
+        show(ScanUiState())
+
+        compose.onNodeWithText("Sin código").performClick()
+
+        compose.onNodeWithText("Lechuga").assertDoesNotExist()
+        compose.onNodeWithText("Crea aquí lo que no tiene código y se quedará guardado.").assertIsDisplayed()
     }
 
     @Test

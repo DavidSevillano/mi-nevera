@@ -12,7 +12,6 @@ import com.burixer85.minevera.scan.domain.Confidence
 import com.burixer85.minevera.scan.domain.ConsensusFilter
 import com.burixer85.minevera.scan.domain.ExpiryDateParser
 import com.burixer85.minevera.scan.domain.ParsedDate
-import com.burixer85.minevera.scan.domain.FreshProduce
 import com.burixer85.minevera.scan.domain.ProductInfo
 import com.burixer85.minevera.scan.domain.ProductCode
 import com.burixer85.minevera.scan.domain.ProductLookup
@@ -142,19 +141,6 @@ class ScanViewModel @Inject constructor(
 
     fun onManualName(name: String) {
         _state.update { it.copy(current = it.current?.copy(name = name)) }
-    }
-
-    /** [name] is the produce's display name, resolved by the screen from [FreshProduce.nameRes]. */
-    fun onFreshPicked(item: FreshProduce, name: String) {
-        store.add(
-            ScannedItem(
-                tempId = 0, barcode = null, name = name, brand = null, imageUrl = null, packageSize = null,
-                emoji = item.emoji, expiryDate = today.plusDays(item.days.toLong()),
-                dateSource = DateSource.ESTIMATED, confidence = Confidence.HIGH,
-                location = item.location, quantity = 1,
-            ),
-        )
-        _effects.trySend(ScanEffect.Haptic)
     }
 
     /** Adds a product typed by hand, e.g. when the camera is not allowed. */

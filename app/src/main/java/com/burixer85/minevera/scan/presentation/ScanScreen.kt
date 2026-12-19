@@ -77,7 +77,6 @@ import com.burixer85.minevera.core.presentation.theme.AppType
 import com.burixer85.minevera.core.presentation.theme.LightPalette
 import com.burixer85.minevera.core.presentation.theme.bold
 import com.burixer85.minevera.core.presentation.theme.tabular
-import com.burixer85.minevera.scan.domain.FreshProduce
 import com.burixer85.minevera.scan.presentation.camera.CameraPreview
 import com.burixer85.minevera.scan.presentation.camera.ScanAnalyzer
 import com.burixer85.minevera.scan.presentation.component.CreateProductSheet
@@ -152,7 +151,6 @@ fun ScanRoute(
         onToggleTorch = viewModel::onToggleTorch,
         onManualName = viewModel::onManualName,
         onManualDate = viewModel::onManualDate,
-        onFreshPicked = viewModel::onFreshPicked,
         onManualEntry = viewModel::onManualEntry,
         onPlusOne = viewModel::onPlusOne,
         onOtherDate = viewModel::onOtherDate,
@@ -183,7 +181,6 @@ fun ScanScreen(
     onToggleTorch: () -> Unit,
     onManualName: (String) -> Unit,
     onManualDate: (LocalDate) -> Unit,
-    onFreshPicked: (FreshProduce, String) -> Unit,
     onManualEntry: (String, LocalDate, StorageLocation) -> Unit,
     onPlusOne: () -> Unit,
     onOtherDate: () -> Unit,
@@ -289,7 +286,7 @@ fun ScanScreen(
                 onPlusOne = onPlusOne,
                 onOtherDate = onOtherDate,
                 onCancelProduct = onCancelProduct,
-                onNoDate = { showFreshPicker = true },
+                onNoCode = { showFreshPicker = true },
                 onManualDate = { pickingDate = true },
                 onChangeLastDate = { changingLastDate = true },
                 onFinish = onFinish,
@@ -304,10 +301,6 @@ fun ScanScreen(
             onPickOwn = {
                 showFreshPicker = false
                 onOwnProductPicked(it)
-            },
-            onPickFresh = { produce, name ->
-                showFreshPicker = false
-                onFreshPicked(produce, name)
             },
             onCreate = {
                 showFreshPicker = false

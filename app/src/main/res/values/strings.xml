@@ -2,16 +2,6 @@
     <string name="app_name">Mi Nevera</string>
 
     <!-- Fresh produce without a printed date -->
-    <string name="fresh_lettuce">Lechuga</string>
-    <string name="fresh_chicken">Pollo</string>
-    <string name="fresh_fish">Pescado</string>
-    <string name="fresh_bread">Pan</string>
-    <string name="fresh_fruit">Fruta</string>
-    <string name="fresh_tomatoes">Tomates</string>
-    <string name="fresh_bananas">Plátanos</string>
-    <string name="fresh_minced_meat">Carne picada</string>
-    <string name="fresh_vegetables">Verdura</string>
-    <string name="fresh_eggs">Huevos</string>
 
     <!-- Locations -->
     <string name="location_fridge">Nevera</string>
@@ -136,10 +126,6 @@
     <string name="manual_name">Nombre del producto</string>
     <string name="manual_expiry">Caduca el</string>
     <string name="manual_add_button">Añadir</string>
-    <plurals name="fresh_days">
-        <item quantity="one">≈ %d día</item>
-        <item quantity="other">≈ %d días</item>
-    </plurals>
 
     <!-- Review -->
     <string name="review_before_saving">Antes de guardar</string>
@@ -266,7 +252,7 @@
     <string name="no_code_title">Productos sin código</string>
     <string name="no_code_body">Toca uno para añadirlo.</string>
     <string name="no_code_mine">Tus productos</string>
-    <string name="no_code_others">Otros, con fecha aproximada</string>
+    <string name="no_code_empty">Crea aquí lo que no tiene código y se quedará guardado.</string>
     <string name="no_code_has_date">Fecha en el envase</string>
     <plurals name="no_code_lasts">
         <item quantity="one">Dura unos %d día</item>

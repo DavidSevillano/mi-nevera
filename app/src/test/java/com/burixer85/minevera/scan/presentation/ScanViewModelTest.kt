@@ -1,13 +1,11 @@
 package com.burixer85.minevera.scan.presentation
 
 import app.cash.turbine.test
-import com.burixer85.minevera.R
 import com.burixer85.minevera.core.domain.model.DateSource
 import com.burixer85.minevera.core.domain.model.KnownProduct
 import com.burixer85.minevera.core.domain.model.StorageLocation
 import com.burixer85.minevera.scan.domain.Confidence
 import com.burixer85.minevera.scan.domain.ExpiryDateParser
-import com.burixer85.minevera.scan.domain.FreshProduce
 import com.burixer85.minevera.scan.domain.ProductInfo
 import com.burixer85.minevera.scan.domain.ProductLookup
 import com.burixer85.minevera.scan.domain.ScannedItem
@@ -500,20 +498,6 @@ class ScanViewModelTest {
 
         advanceTimeBy(200)
         assertTrue(vm.state.value.highlightManualDate)
-    }
-
-    @Test
-    fun `fresh produce is added with estimated date`() = runTest {
-        val vm = viewModel()
-
-        vm.onFreshPicked(FreshProduce(R.string.fresh_bananas, "🍌", 5, StorageLocation.PANTRY), "Plátanos")
-        runCurrent()
-
-        val item = store.items.value.single()
-        assertEquals("Plátanos", item.name)
-        assertEquals(today.plusDays(5), item.expiryDate)
-        assertEquals(DateSource.ESTIMATED, item.dateSource)
-        assertEquals(StorageLocation.PANTRY, item.location)
     }
 
     @Test
