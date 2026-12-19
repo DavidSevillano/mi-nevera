@@ -1,5 +1,6 @@
 package com.burixer85.minevera.core.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -8,8 +9,12 @@ import com.burixer85.minevera.core.domain.model.FoodItem
 import com.burixer85.minevera.core.domain.model.StorageLocation
 import java.time.Instant
 import java.time.LocalDate
+import java.util.UUID
 
-@Entity(tableName = "food_items", indices = [Index("expiryDate"), Index("barcode")])
+@Entity(
+    tableName = "food_items",
+    indices = [Index("expiryDate"), Index("barcode"), Index(value = ["syncId"], unique = true)],
+)
 data class FoodItemEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val barcode: String?,
@@ -23,6 +28,11 @@ data class FoodItemEntity(
     val location: StorageLocation,
     val quantity: Int,
     val addedAt: Instant,
+    // The same item on every phone of a shared fridge, whatever its local id.
+    @ColumnInfo(defaultValue = "") val syncId: String = UUID.randomUUID().toString(),
+    // Changed here and not yet handed to the shared fridge; [version] tells a later change from the one handed over.
+    @ColumnInfo(defaultValue = "1") val pendingSync: Boolean = true,
+    @ColumnInfo(defaultValue = "0") val version: Long = 0,
 )
 
 fun FoodItemEntity.toDomain() = FoodItem(

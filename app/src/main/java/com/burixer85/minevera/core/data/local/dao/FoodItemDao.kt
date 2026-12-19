@@ -36,4 +36,20 @@ interface FoodItemDao {
 
     @Query("DELETE FROM food_items WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM food_items WHERE pendingSync = 1")
+    fun observePending(): Flow<List<FoodItemEntity>>
+
+    @Query("SELECT * FROM food_items WHERE syncId = :syncId")
+    suspend fun getBySyncId(syncId: String): FoodItemEntity?
+
+    /** Only if nothing changed the item since [version] was handed to the shared fridge. */
+    @Query("UPDATE food_items SET pendingSync = 0 WHERE syncId = :syncId AND version = :version")
+    suspend fun markSynced(syncId: String, version: Long)
+
+    @Query("UPDATE food_items SET pendingSync = 1")
+    suspend fun markAllPending()
+
+    @Query("DELETE FROM food_items WHERE syncId = :syncId")
+    suspend fun deleteBySyncId(syncId: String)
 }

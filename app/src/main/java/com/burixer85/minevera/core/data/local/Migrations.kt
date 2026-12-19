@@ -30,3 +30,19 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         )
     }
 }
+
+/** Version 4 lets a fridge be shared: each item gets an id that is the same on every phone. */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `food_items` ADD COLUMN `syncId` TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE `food_items` ADD COLUMN `pendingSync` INTEGER NOT NULL DEFAULT 1")
+        db.execSQL("ALTER TABLE `food_items` ADD COLUMN `version` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("UPDATE `food_items` SET `syncId` = lower(hex(randomblob(16)))")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_food_items_syncId` ON `food_items` (`syncId`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `deleted_items` (`syncId` TEXT NOT NULL, `at` INTEGER NOT NULL, PRIMARY KEY(`syncId`))",
+        )
+    }
+}
+
+val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)

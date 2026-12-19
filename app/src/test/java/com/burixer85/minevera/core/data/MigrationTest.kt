@@ -6,8 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.burixer85.minevera.core.data.local.AppDatabase
-import com.burixer85.minevera.core.data.local.MIGRATION_1_2
-import com.burixer85.minevera.core.data.local.MIGRATION_2_3
+import com.burixer85.minevera.core.data.local.ALL_MIGRATIONS
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -15,6 +14,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -64,7 +64,7 @@ class MigrationTest {
         }
 
         val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(*ALL_MIGRATIONS)
             .allowMainThreadQueries()
             .build()
         val known = db.knownProductDao().observeAll().first()
@@ -85,11 +85,33 @@ class MigrationTest {
         }
 
         val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(*ALL_MIGRATIONS)
             .allowMainThreadQueries()
             .build()
         assertEquals(listOf("Queso"), db.foodItemDao().observeAll().first().map { it.name })
         assertEquals(0, db.shoppingListDao().observeAll().first().size)
+        db.close()
+    }
+
+    @Test
+    fun `version 3 gives every fridge item its own sync id, waiting to be shared`() = runTest {
+        createVersion(3) {
+            repeat(2) {
+                execSQL(
+                    "INSERT INTO food_items (barcode, name, brand, imageUrl, packageSize, emoji, expiryDate, dateSource, " +
+                        "location, quantity, addedAt) VALUES (NULL, 'Queso', NULL, NULL, NULL, '🧀', '2027-01-0${it + 1}', " +
+                        "'MANUAL', 'FRIDGE', 1, 1000)",
+                )
+            }
+        }
+
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .addMigrations(*ALL_MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        val items = db.foodItemDao().observeAll().first()
+        assertEquals(2, items.map { it.syncId }.filter { it.isNotBlank() }.toSet().size)
+        assertTrue(items.all { it.pendingSync })
         db.close()
     }
 }

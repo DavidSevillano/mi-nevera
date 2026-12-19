@@ -3,6 +3,7 @@ package com.burixer85.minevera.core.data.repository
 import androidx.room.withTransaction
 import com.burixer85.minevera.core.data.local.AppDatabase
 import com.burixer85.minevera.core.data.local.entity.ConsumptionEventEntity
+import com.burixer85.minevera.core.data.local.entity.DeletedItemEntity
 import com.burixer85.minevera.core.data.local.entity.FoodItemEntity
 import com.burixer85.minevera.core.data.local.entity.knownProductKey
 import com.burixer85.minevera.core.data.local.entity.toKnownProduct
@@ -22,6 +23,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.UUID
 import javax.inject.Inject
 
 class RoomFoodRepository @Inject constructor(
@@ -32,6 +34,7 @@ class RoomFoodRepository @Inject constructor(
     private val items = db.foodItemDao()
     private val events = db.consumptionEventDao()
     private val known = db.knownProductDao()
+    private val deleted = db.deletedItemDao()
 
     override fun observeItems(): Flow<List<FoodItem>> =
         items.observeAll().map { list -> list.map { it.toDomain() } }
@@ -46,7 +49,7 @@ class RoomFoodRepository @Inject constructor(
                     ?.let { this.items.findByBarcode(it, item.expiryDate) }
                     ?: if (item.barcode == null) this.items.findByName(item.name, item.expiryDate) else null
                 if (existing != null) {
-                    this.items.update(existing.copy(quantity = existing.quantity + item.quantity))
+                    changeLocally(existing.copy(quantity = existing.quantity + item.quantity))
                 } else {
                     this.items.insert(item.toEntity(addedAt = now))
                 }
@@ -56,7 +59,8 @@ class RoomFoodRepository @Inject constructor(
     }
 
     override suspend fun update(item: FoodItem) {
-        items.update(item.toEntity())
+        val stored = items.get(item.id) ?: return
+        changeLocally(item.toEntity().copy(syncId = stored.syncId, version = stored.version))
         // The picture and place chosen for the product are the ones it gets the next time it is scanned or picked.
         known.get(knownProductKey(item.barcode, item.name))?.let {
             known.upsert(it.copy(imageUrl = item.imageUrl, emoji = item.emoji, location = item.location))
@@ -74,7 +78,7 @@ class RoomFoodRepository @Inject constructor(
                     expiryDate = item.expiryDate, at = clock.instant(),
                 )
             )
-            if (taken == item.quantity) items.delete(id) else items.update(item.copy(quantity = item.quantity - taken))
+            if (taken == item.quantity) deleteLocally(item) else changeLocally(item.copy(quantity = item.quantity - taken))
         }
     }
 
@@ -83,22 +87,36 @@ class RoomFoodRepository @Inject constructor(
             val item = items.get(id) ?: return@withTransaction
             val moved = quantity.coerceAtMost(item.quantity - 1)
             if (moved < 1 || expiryDate == item.expiryDate) return@withTransaction
-            items.update(item.copy(quantity = item.quantity - moved))
+            changeLocally(item.copy(quantity = item.quantity - moved))
             // The same product may already be there with that date: one row, as when saving a shopping.
             val existing = item.barcode
                 ?.let { items.findByBarcode(it, expiryDate) }
                 ?: if (item.barcode == null) items.findByName(item.name, expiryDate) else null
             if (existing != null) {
-                items.update(existing.copy(quantity = existing.quantity + moved))
+                changeLocally(existing.copy(quantity = existing.quantity + moved))
             } else {
                 items.insert(
-                    item.copy(id = 0, expiryDate = expiryDate, dateSource = DateSource.MANUAL, quantity = moved),
+                    item.copy(
+                        id = 0, expiryDate = expiryDate, dateSource = DateSource.MANUAL, quantity = moved,
+                        syncId = UUID.randomUUID().toString(), pendingSync = true, version = 0,
+                    ),
                 )
             }
         }
     }
 
-    override suspend fun delete(id: Long) = items.delete(id)
+    override suspend fun delete(id: Long) {
+        db.withTransaction { items.get(id)?.let { deleteLocally(it) } }
+    }
+
+    /** Every change made on this phone waits to be handed to the shared fridge, if there is one. */
+    private suspend fun changeLocally(item: FoodItemEntity) =
+        items.update(item.copy(pendingSync = true, version = item.version + 1))
+
+    private suspend fun deleteLocally(item: FoodItemEntity) {
+        items.delete(item.id)
+        deleted.insert(DeletedItemEntity(item.syncId, clock.instant()))
+    }
 
     override fun observeMonthlyStats(month: YearMonth): Flow<MonthlyStats> {
         val zone = clock.zone

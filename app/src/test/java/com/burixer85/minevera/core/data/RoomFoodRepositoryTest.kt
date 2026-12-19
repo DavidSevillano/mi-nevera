@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -243,5 +244,63 @@ class RoomFoodRepositoryTest {
         repo.update(item.copy(location = StorageLocation.PANTRY))
 
         assertEquals(StorageLocation.PANTRY, repo.observeKnownProducts().first().single().location)
+    }
+
+    private suspend fun row() = db.foodItemDao().observeAll().first().single()
+
+    @Test
+    fun `a saved item gets its own sync id and waits to be shared`() = runTest {
+        repo.saveShopping(listOf(yogurt(2)))
+
+        val row = row()
+        assertTrue(row.syncId.isNotBlank())
+        assertTrue(row.pendingSync)
+    }
+
+    @Test
+    fun `changing a shared item keeps its sync id and marks it to share again`() = runTest {
+        repo.saveShopping(listOf(yogurt(2)))
+        val saved = row()
+        db.foodItemDao().markSynced(saved.syncId, saved.version)
+        assertFalse(row().pendingSync)
+
+        repo.update(repo.observeItems().first().single().copy(name = "Yogur natural"))
+
+        val changed = row()
+        assertEquals(saved.syncId, changed.syncId)
+        assertTrue(changed.pendingSync)
+        assertTrue(changed.version > saved.version)
+    }
+
+    @Test
+    fun `an item taken out entirely is remembered as deleted`() = runTest {
+        repo.saveShopping(listOf(yogurt(2)))
+        val saved = row()
+
+        repo.consume(saved.id, 2, EATEN)
+
+        assertEquals(listOf(saved.syncId), db.deletedItemDao().observeAll().first().map { it.syncId })
+    }
+
+    @Test
+    fun `an item deleted by mistake is remembered as deleted`() = runTest {
+        repo.saveShopping(listOf(yogurt(2)))
+        val saved = row()
+
+        repo.delete(saved.id)
+
+        assertEquals(listOf(saved.syncId), db.deletedItemDao().observeAll().first().map { it.syncId })
+    }
+
+    @Test
+    fun `units moved to another date get their own sync id`() = runTest {
+        repo.saveShopping(listOf(yogurt(4)))
+        val saved = row()
+
+        repo.split(saved.id, 1, jan12.plusDays(3))
+
+        val ids = db.foodItemDao().observeAll().first().map { it.syncId }
+        assertEquals(2, ids.toSet().size)
+        assertTrue(saved.syncId in ids)
     }
 }
