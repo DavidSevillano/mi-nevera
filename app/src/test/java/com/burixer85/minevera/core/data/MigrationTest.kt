@@ -114,4 +114,24 @@ class MigrationTest {
         assertTrue(items.all { it.pendingSync })
         db.close()
     }
+
+    @Test
+    fun `version 4 keeps the fridge with nothing opened`() = runTest {
+        createVersion(4) {
+            execSQL(
+                "INSERT INTO food_items (barcode, name, brand, imageUrl, packageSize, emoji, expiryDate, dateSource, " +
+                    "location, quantity, addedAt, syncId, pendingSync, version) VALUES (NULL, 'Queso', NULL, NULL, NULL, " +
+                    "'🧀', '2027-01-02', 'MANUAL', 'FRIDGE', 1, 1000, 'abc', 0, 0)",
+            )
+        }
+
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .addMigrations(*ALL_MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        val item = db.foodItemDao().observeAll().first().single()
+        assertEquals("Queso", item.name)
+        assertEquals(null, item.openedAt)
+        db.close()
+    }
 }

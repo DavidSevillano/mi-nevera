@@ -63,12 +63,13 @@ class FridgeSync @Inject constructor(private val db: AppDatabase, private val re
         syncId = syncId, barcode = barcode, name = name, brand = brand,
         imageUrl = imageUrl?.takeUnless { it.startsWith(LOCAL_PICTURE) }, packageSize = packageSize, emoji = emoji,
         expiryDate = expiryDate, dateSource = dateSource, location = location, quantity = quantity, addedAt = addedAt,
+        openedAt = openedAt,
     )
 
     private fun RemoteItem.toEntity(id: Long, imageUrl: String?, version: Long) = FoodItemEntity(
         id = id, barcode = barcode, name = name, brand = brand, imageUrl = imageUrl, packageSize = packageSize,
         emoji = emoji, expiryDate = expiryDate, dateSource = dateSource, location = location, quantity = quantity,
-        addedAt = addedAt, syncId = syncId, pendingSync = false, version = version,
+        addedAt = addedAt, openedAt = openedAt, syncId = syncId, pendingSync = false, version = version,
     )
 
     private companion object {

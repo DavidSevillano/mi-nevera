@@ -5,6 +5,7 @@ import com.burixer85.minevera.core.data.local.AppDatabase
 import com.burixer85.minevera.core.data.local.entity.ConsumptionEventEntity
 import com.burixer85.minevera.core.data.local.entity.DeletedItemEntity
 import com.burixer85.minevera.core.data.local.entity.FoodItemEntity
+import com.burixer85.minevera.core.data.local.entity.OpenDaysEntity
 import com.burixer85.minevera.core.data.local.entity.knownProductKey
 import com.burixer85.minevera.core.data.local.entity.toKnownProduct
 import com.burixer85.minevera.core.data.local.entity.toDomain
@@ -35,6 +36,7 @@ class RoomFoodRepository @Inject constructor(
     private val events = db.consumptionEventDao()
     private val known = db.knownProductDao()
     private val deleted = db.deletedItemDao()
+    private val openDays = db.openDaysDao()
 
     override fun observeItems(): Flow<List<FoodItem>> =
         items.observeAll().map { list -> list.map { it.toDomain() } }
@@ -103,6 +105,29 @@ class RoomFoodRepository @Inject constructor(
                 )
             }
         }
+    }
+
+    override suspend fun open(id: Long, days: Int) {
+        db.withTransaction {
+            val item = items.get(id) ?: return@withTransaction
+            if (item.openedAt != null) return@withTransaction
+            val today = LocalDate.now(clock)
+            val opened = item.copy(openedAt = today, expiryDate = minOf(item.expiryDate, today.plusDays(days.toLong())))
+            if (item.quantity == 1) {
+                changeLocally(opened)
+            } else {
+                changeLocally(item.copy(quantity = item.quantity - 1))
+                items.insert(
+                    opened.copy(id = 0, quantity = 1, syncId = UUID.randomUUID().toString(), pendingSync = true, version = 0),
+                )
+            }
+            openDays.upsert(OpenDaysEntity(knownProductKey(item.barcode, item.name), days))
+        }
+    }
+
+    override suspend fun openDays(id: Long): Int? {
+        val item = items.get(id) ?: return null
+        return openDays.get(knownProductKey(item.barcode, item.name))
     }
 
     override suspend fun delete(id: Long) {

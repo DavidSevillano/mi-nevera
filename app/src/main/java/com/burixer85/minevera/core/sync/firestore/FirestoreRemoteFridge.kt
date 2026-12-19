@@ -55,7 +55,7 @@ class FirestoreRemoteFridge @Inject constructor(private val firestore: Lazy<Fire
         "barcode" to barcode, "name" to name, "brand" to brand, "imageUrl" to imageUrl,
         "packageSize" to packageSize, "emoji" to emoji, "expiryDate" to expiryDate.toString(),
         "dateSource" to dateSource.name, "location" to location.name, "quantity" to quantity,
-        "addedAt" to addedAt.toEpochMilli(),
+        "addedAt" to addedAt.toEpochMilli(), "openedAt" to openedAt?.toString(),
     )
 
     /** Null for a document this version of the app cannot read, rather than a crash. */
@@ -73,6 +73,7 @@ class FirestoreRemoteFridge @Inject constructor(private val firestore: Lazy<Fire
             location = StorageLocation.valueOf(getString("location")!!),
             quantity = getLong("quantity")!!.toInt(),
             addedAt = Instant.ofEpochMilli(getLong("addedAt")!!),
+            openedAt = getString("openedAt")?.let(LocalDate::parse),
         )
     }.getOrNull()
 

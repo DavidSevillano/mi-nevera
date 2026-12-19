@@ -303,4 +303,77 @@ class RoomFoodRepositoryTest {
         assertEquals(2, ids.toSet().size)
         assertTrue(saved.syncId in ids)
     }
+
+    private val today = LocalDate.of(2026, 12, 18)
+
+    @Test
+    fun `opening the only unit marks it opened and brings its date forward`() = runTest {
+        repo.saveShopping(listOf(yogurt(1)))
+        val id = repo.observeItems().first().single().id
+
+        repo.open(id, 3)
+
+        val item = repo.observeItems().first().single()
+        assertEquals(today, item.openedAt)
+        assertEquals(today.plusDays(3), item.expiryDate)
+        assertEquals(1, item.quantity)
+    }
+
+    @Test
+    fun `opening never makes the date later than the one on the pack`() = runTest {
+        val tomorrow = today.plusDays(1)
+        repo.saveShopping(listOf(yogurt(1, date = tomorrow)))
+        val id = repo.observeItems().first().single().id
+
+        repo.open(id, 5)
+
+        assertEquals(tomorrow, repo.observeItems().first().single().expiryDate)
+    }
+
+    @Test
+    fun `opening one of several moves it to a row of its own`() = runTest {
+        repo.saveShopping(listOf(yogurt(4)))
+        val id = repo.observeItems().first().single().id
+
+        repo.open(id, 3)
+
+        val items = repo.observeItems().first()
+        assertEquals(
+            listOf(Triple(today.plusDays(3), 1, today), Triple(jan12, 3, null)),
+            items.map { Triple(it.expiryDate, it.quantity, it.openedAt) },
+        )
+        assertEquals(2, db.foodItemDao().observeAll().first().map { it.syncId }.toSet().size)
+    }
+
+    @Test
+    fun `the days chosen are remembered for the product`() = runTest {
+        repo.saveShopping(listOf(yogurt(4), yogurt(1, barcode = null, name = "Tomate frito")))
+        val (yogurtId, sauceId) = repo.observeItems().first().let { list -> list.first { it.barcode != null }.id to list.first { it.barcode == null }.id }
+
+        repo.open(yogurtId, 5)
+        repo.open(sauceId, 10)
+
+        val stillClosed = repo.observeItems().first().first { it.barcode != null && it.openedAt == null }
+        assertEquals(5, repo.openDays(stillClosed.id))
+        repo.saveShopping(listOf(yogurt(1, barcode = null, name = "tomate frito ")))
+        val newSauce = repo.observeItems().first().first { it.barcode == null && it.openedAt == null }
+        assertEquals(10, repo.openDays(newSauce.id))
+    }
+
+    @Test
+    fun `a product never opened has no days remembered`() = runTest {
+        repo.saveShopping(listOf(yogurt(1)))
+
+        assertEquals(null, repo.openDays(repo.observeItems().first().single().id))
+    }
+
+    @Test
+    fun `a new shopping never adds to an opened pack`() = runTest {
+        repo.saveShopping(listOf(yogurt(1)))
+        repo.open(repo.observeItems().first().single().id, 3)
+
+        repo.saveShopping(listOf(yogurt(1, date = today.plusDays(3))))
+
+        assertEquals(listOf(1, 1), repo.observeItems().first().map { it.quantity })
+    }
 }

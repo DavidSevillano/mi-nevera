@@ -33,16 +33,17 @@ data class FoodItemEntity(
     // Changed here and not yet handed to the shared fridge; [version] tells a later change from the one handed over.
     @ColumnInfo(defaultValue = "1") val pendingSync: Boolean = true,
     @ColumnInfo(defaultValue = "0") val version: Long = 0,
+    val openedAt: LocalDate? = null,
 )
 
 fun FoodItemEntity.toDomain() = FoodItem(
     id = id, barcode = barcode, name = name, brand = brand, imageUrl = imageUrl,
     packageSize = packageSize, emoji = emoji, expiryDate = expiryDate, dateSource = dateSource,
-    location = location, quantity = quantity, addedAt = addedAt,
+    location = location, quantity = quantity, addedAt = addedAt, openedAt = openedAt,
 )
 
 fun FoodItem.toEntity() = FoodItemEntity(
     id = id, barcode = barcode, name = name, brand = brand, imageUrl = imageUrl,
     packageSize = packageSize, emoji = emoji, expiryDate = expiryDate, dateSource = dateSource,
-    location = location, quantity = quantity, addedAt = addedAt,
+    location = location, quantity = quantity, addedAt = addedAt, openedAt = openedAt,
 )

@@ -76,6 +76,18 @@ class FakeFoodRepository(private val clock: Clock) : FoodRepository {
         add(item.name, expiryDate, item.location, moved, DateSource.MANUAL, item.emoji)
     }
 
+    /** Each call to [open], as (id, days). */
+    val opened = mutableListOf<Pair<Long, Int>>()
+
+    /** What [openDays] answers, by item id. */
+    val rememberedOpenDays = mutableMapOf<Long, Int>()
+
+    override suspend fun open(id: Long, days: Int) {
+        opened += id to days
+    }
+
+    override suspend fun openDays(id: Long): Int? = rememberedOpenDays[id]
+
     override suspend fun delete(id: Long) {
         items.update { list -> list.filterNot { it.id == id } }
     }

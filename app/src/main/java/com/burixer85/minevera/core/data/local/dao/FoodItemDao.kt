@@ -19,12 +19,12 @@ interface FoodItemDao {
     @Query("SELECT * FROM food_items WHERE id = :id")
     suspend fun get(id: Long): FoodItemEntity?
 
-    @Query("SELECT * FROM food_items WHERE barcode = :barcode AND expiryDate = :expiryDate LIMIT 1")
+    @Query("SELECT * FROM food_items WHERE barcode = :barcode AND expiryDate = :expiryDate AND openedAt IS NULL LIMIT 1")
     suspend fun findByBarcode(barcode: String, expiryDate: LocalDate): FoodItemEntity?
 
     @Query(
         "SELECT * FROM food_items WHERE barcode IS NULL AND name = :name COLLATE NOCASE " +
-            "AND expiryDate = :expiryDate LIMIT 1"
+            "AND expiryDate = :expiryDate AND openedAt IS NULL LIMIT 1"
     )
     suspend fun findByName(name: String, expiryDate: LocalDate): FoodItemEntity?
 

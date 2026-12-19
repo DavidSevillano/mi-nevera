@@ -20,6 +20,7 @@ data class RemoteItem(
     val location: StorageLocation,
     val quantity: Int,
     val addedAt: Instant,
+    val openedAt: LocalDate? = null,
 )
 
 sealed interface RemoteChange {

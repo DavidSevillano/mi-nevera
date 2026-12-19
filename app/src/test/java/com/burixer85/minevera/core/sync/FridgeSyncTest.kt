@@ -121,6 +121,20 @@ class FridgeSyncTest {
     }
 
     @Test
+    fun `an opened pack is opened on both phones`() = runTest {
+        val opened = LocalDate.of(2026, 12, 19)
+        startSync()
+
+        remote.otherPhone(RemoteChange.Upsert(remoteItem("milk").copy(openedAt = opened)))
+
+        val row = eventually { rows.first { it.isNotEmpty() } }.single()
+        assertEquals(opened, row.openedAt)
+        db.foodItemDao().update(row.copy(name = "Leche entera", pendingSync = true, version = row.version + 1))
+        val put = eventually { remote.puts.first { it.isNotEmpty() } }.last()
+        assertEquals(opened, put.openedAt)
+    }
+
+    @Test
     fun `a change from the other phone does not undo one made here that is still on its way`() = runTest {
         remote.putGate = CompletableDeferred()
         repo.saveShopping(listOf(item(name = "Yogur natural")))

@@ -21,6 +21,8 @@ data class FoodItem(
     val location: StorageLocation,
     val quantity: Int,
     val addedAt: Instant,
+    /** The day the pack was opened, or null while it is still closed. */
+    val openedAt: LocalDate? = null,
 )
 
 /** An item about to be stored; it gets its id and timestamp when saved. */
