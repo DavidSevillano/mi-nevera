@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.burixer85.minevera.core.presentation.theme.AppColors
 import com.burixer85.minevera.core.presentation.theme.AppType
@@ -74,7 +75,8 @@ fun PrimaryButton(
         ),
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp)
+            // Grows to two lines instead of cutting its label when the phone uses a large font.
+            .heightIn(min = 56.dp)
             .shadow(
                 elevation = if (enabled) 12.dp else 0.dp,
                 shape = shape,
@@ -87,7 +89,7 @@ fun PrimaryButton(
                 Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(8.dp))
             }
-            Text(text, style = AppType.Title17)
+            Text(text, style = AppType.Title17, textAlign = TextAlign.Center)
         }
     }
 }

@@ -28,8 +28,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -90,10 +93,13 @@ fun HomeScreen(
     val thisWeekColor = AppColors.Warn
     val laterColor = AppColors.Ok
 
+    // The scan button grows with a large font and the navigation bar: the list always ends clear of it.
+    val density = LocalDensity.current
+    var bottomBarHeight by remember { mutableStateOf(120.dp) }
     Box(modifier.fillMaxSize().background(AppColors.Background)) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 120.dp),
+            contentPadding = PaddingValues(bottom = bottomBarHeight),
         ) {
             item {
                 Header(
@@ -154,7 +160,9 @@ fun HomeScreen(
             onClick = onScan,
             icon = Icons.Rounded.QrCodeScanner,
             leading = voiceButton,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .onSizeChanged { bottomBarHeight = with(density) { it.height.toDp() } },
         )
     }
 }

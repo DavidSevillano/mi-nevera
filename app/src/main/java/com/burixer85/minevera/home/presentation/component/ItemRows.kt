@@ -12,6 +12,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -83,13 +85,12 @@ fun EatFirstCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    WithOpenedTag(row.opened) {
                         Text(
                             eatFirstLabel(row.urgency, row.daysLeft),
                             style = AppType.Label12.bold(),
                             color = AppColors.Danger,
                         )
-                        if (row.opened) OpenedTag(Modifier.padding(start = 8.dp))
                     }
                 }
                 Spacer(Modifier.width(8.dp))
@@ -140,13 +141,12 @@ fun ItemListCard(
                 Column(Modifier.weight(1f)) {
                     Text(displayName(row), style = AppType.Body14.bold(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val left = timeLeftLabel(timeLeft(today.plusDays(row.daysLeft), today))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    WithOpenedTag(row.opened) {
                         Text(
                             if (row.estimated) stringResource(R.string.estimated_suffix, left) else left,
                             style = AppType.Body14.bold(),
                             color = urgencyColor(row.urgency),
                         )
-                        if (row.opened) OpenedTag(Modifier.padding(start = 8.dp))
                     }
                 }
                 Text(
@@ -159,6 +159,20 @@ fun ItemListCard(
     }
 }
 
+/**
+ * [timeLeft] followed by an "Abierto" tag on an opened pack; the tag moves under it, whole, when a large font leaves
+ * no room beside it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WithOpenedTag(opened: Boolean, timeLeft: @Composable () -> Unit) {
+    if (!opened) return timeLeft()
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        timeLeft()
+        OpenedTag()
+    }
+}
+
 /** Marks a pack that has been opened, so its shorter date makes sense at a glance. */
 @Composable
 private fun OpenedTag(modifier: Modifier = Modifier) {
@@ -166,6 +180,8 @@ private fun OpenedTag(modifier: Modifier = Modifier) {
         stringResource(R.string.item_opened),
         style = AppType.Label12.bold(),
         color = AppColors.Accent,
+        maxLines = 1,
+        softWrap = false,
         modifier = modifier.background(AppColors.AccentSoft, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
