@@ -42,6 +42,7 @@
 - 📱 **Home-screen widget:** what expires first and how long it has left, in the same traffic-light colours, without opening the app.
 - 🛒 **Shopping list:** jot down what is running out, or tap **Añadir a la lista de la compra** on a product. Tick things off at the shop; when you save what you scanned, it comes off the list by itself.
 - 🎙️ **Voice:** tap the microphone and say "añade 4 yogures, caducan el 12 de diciembre", "añade leche y pan, caducan el viernes" or "quita un yogur de la nevera". Several products can go in one sentence, and **Añadir más** keeps adding to the same list before saving. Speech becomes text with the phone's own recogniser (offline when its language pack is installed) and the sentence is read by the app itself, with no AI service. It shows what it understood before changing anything.
+- 👨‍👩‍👦 **Shared fridge:** create a shared fridge and give its 6-letter code to whoever lives with you. Both phones then show the same fridge: what one adds, takes out or changes appears on the other within seconds. It works offline and catches up when the connection is back; history and stats stay on each phone.
 
 ---
 
@@ -71,7 +72,7 @@ Code is organised **by feature**, each with its own layers:
 
 ```
 com.burixer85.minevera
-├── core/        models, urgency rules, Room database, repository, DI modules, theme and shared components
+├── core/        models, urgency rules, Room database, repository, sync with the shared fridge, DI modules, theme and shared components
 ├── home/        list grouped by urgency, search and location filters
 ├── detail/      edit a product, mark it as eaten or thrown away
 ├── scan/        camera, ML Kit analyzer, date parser, frame consensus, Open Food Facts lookup
@@ -79,6 +80,7 @@ com.burixer85.minevera
 ├── review/      confirm every scanned product before saving
 ├── done/        "saved" summary and monthly stats
 ├── reminders/   WorkManager daily reminder and notification time
+├── share/       share the fridge with a 6-letter code
 └── navigation/  type-safe routes with Navigation Compose
 ```
 
@@ -92,6 +94,7 @@ com.burixer85.minevera
 - **Camera & vision:** CameraX · ML Kit Barcode Scanning · ML Kit Text Recognition (bundled, works offline)
 - **Data:** Room · DataStore · Ktor client + kotlinx.serialization (Open Food Facts API)
 - **Background work:** WorkManager with Hilt workers
+- **Sync:** Firebase Cloud Firestore (with its offline cache) and anonymous Firebase Authentication, optional at build time
 - **Testing:** JUnit 4 · kotlinx-coroutines-test · Turbine · Robolectric · Compose UI tests · Ktor MockEngine
 - **CI:** GitHub Actions running lint, unit tests and a debug build on every push and pull request to `main`
 
@@ -99,19 +102,19 @@ com.burixer85.minevera
 
 ## 🧪 Tests
 
-291 unit and UI tests run on the JVM, no emulator needed:
+ unit and UI tests run on the JVM, no emulator needed:
 
 ```bash
 ./gradlew testDebugUnitTest
 ```
 
-They cover the date parser (separators, month names, lot and production dates, OCR fixes), frame consensus, urgency and monthly statistics, the Room repository (merging quantities, consuming the last unit), the Open Food Facts clients (product lookup and photo search), the database migration, every ViewModel (including scan timing, such as ignoring a barcode until it leaves the camera), the WorkManager reminder schedule and the main screens with Compose UI tests on Robolectric.
+They cover the date parser (separators, month names, lot and production dates, OCR fixes), frame consensus, urgency and monthly statistics, the Room repository (merging quantities, consuming the last unit), the Open Food Facts clients (product lookup and photo search), the database migrations, the sync with the shared fridge (pending changes, deletions, changes from the other phone, lost connections), every ViewModel (including scan timing, such as ignoring a barcode until it leaves the camera), the WorkManager reminder schedule and the main screens with Compose UI tests on Robolectric.
 
 ---
 
 ## 🔒 Privacy
 
-Camera frames are processed on the phone and never stored or uploaded. The only data that leaves the device is the barcode number, sent to Open Food Facts to get the product name, and the product name when you look for a picture. Photos you take or pick stay inside the app. There are no accounts, ads or analytics.
+Camera frames are processed on the phone and never stored or uploaded. The only data that leaves the device is the barcode number, sent to Open Food Facts to get the product name, and the product name when you look for a picture. Photos you take or pick stay inside the app. If you share the fridge, its items (names, dates, quantities, places and internet pictures) are kept in the shared fridge in Firebase so the other phones can see them; pictures from your gallery are never sent. Nobody needs an account, and there are no ads or analytics.
 
 ---
 
@@ -126,6 +129,21 @@ cd MiNevera
 ```
 
 Debug builds show a *Cargar datos de ejemplo* (load sample data) button on the empty home screen to try the app without scanning.
+
+### Shared fridge (optional)
+
+The build works without Firebase; it just has no sharing. To turn sharing on, use your own Firebase project:
+
+1. Create a project in the [Firebase console](https://console.firebase.google.com/).
+2. In **Authentication**, enable the **Anonymous** sign-in method.
+3. Create a **Cloud Firestore** database and replace its rules with [`firestore.rules`](firestore.rules).
+4. Add an Android app with the package name `com.burixer85.minevera`, and copy three values from its `google-services.json` into `local.properties` (which is not committed):
+
+```properties
+firebase.apiKey=...        # client > api_key > current_key
+firebase.appId=...         # client > client_info > mobilesdk_app_id
+firebase.projectId=...     # project_info > project_id
+```
 
 ---
 

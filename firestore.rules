@@ -1,0 +1,40 @@
+rules_version = '2';
+
+// Each phone signs in anonymously. A household lists the phones that share its fridge; its 6-letter code is the
+// only way to find it, and codes can be looked up one at a time but never listed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function household(id) {
+      return /databases/$(database)/documents/households/$(id);
+    }
+
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.auth.uid in getAfter(household(request.resource.data.household)).data.members;
+    }
+
+    match /households/{householdId} {
+      allow get: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn() && request.resource.data.members == [request.auth.uid];
+
+      // Only the member list changes: a member may leave, and someone who found it by its code may join.
+      // Nobody can add or remove anyone but themselves.
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+        && (
+          request.resource.data.members.toSet() == resource.data.members.toSet().union([request.auth.uid].toSet())
+          || request.resource.data.members.toSet() == resource.data.members.toSet().difference([request.auth.uid].toSet())
+        );
+
+      match /items/{itemId} {
+        allow read, write: if signedIn() && request.auth.uid in get(household(householdId)).data.members;
+      }
+    }
+  }
+}

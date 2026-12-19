@@ -1,8 +1,11 @@
 package com.burixer85.minevera.core.sync
 
+import android.util.Log
 import androidx.room.withTransaction
 import com.burixer85.minevera.core.data.local.AppDatabase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -41,8 +44,22 @@ class SharedFridge @Inject constructor(
         if (!keys.isComplete) return
         scope.launch {
             store.household.map { it?.id }.distinctUntilChanged().collectLatest { id ->
-                if (id != null) sync.run(id)
+                if (id != null) keepInStep(id)
             }
+        }
+    }
+
+    /** Listening stops when the connection drops for good or the server says no; it starts again a bit later. */
+    private suspend fun keepInStep(householdId: String) {
+        while (true) {
+            try {
+                sync.run(householdId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("SharedFridge", "Sync stopped, trying again", e)
+            }
+            delay(RETRY_MS)
         }
     }
 
@@ -68,5 +85,9 @@ class SharedFridge @Inject constructor(
             db.deletedItemDao().clear()
         }
         store.set(household)
+    }
+
+    private companion object {
+        const val RETRY_MS = 30_000L
     }
 }

@@ -7,6 +7,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import java.io.IOException
 import kotlinx.coroutines.flow.update
 
 /** A shared fridge in memory: records what this phone hands over and lets a test play the other phone. */
@@ -19,7 +22,16 @@ class FakeRemoteFridge : RemoteFridge {
     /** When set, the next put waits for it: a slow connection while the item changes here. */
     var putGate: CompletableDeferred<Unit>? = null
 
-    override fun changes(householdId: String): Flow<List<RemoteChange>> = incoming
+    /** How many times listening fails, as when the connection drops. */
+    var failures = 0
+
+    override fun changes(householdId: String): Flow<List<RemoteChange>> = flow {
+        if (failures > 0) {
+            failures--
+            throw IOException("connection lost")
+        }
+        emitAll(incoming)
+    }
 
     override suspend fun put(householdId: String, item: RemoteItem) {
         putGate?.also { putGate = null }?.await()

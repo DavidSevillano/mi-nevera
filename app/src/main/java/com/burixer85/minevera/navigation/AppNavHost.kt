@@ -14,6 +14,7 @@ import com.burixer85.minevera.home.presentation.HomeRoute as HomeScreenRoute
 import com.burixer85.minevera.reminders.presentation.ReminderBell
 import com.burixer85.minevera.review.presentation.ReviewRoute as ReviewScreenRoute
 import com.burixer85.minevera.scan.presentation.ScanRoute as ScanScreenRoute
+import com.burixer85.minevera.share.presentation.ShareFridgeButton
 import com.burixer85.minevera.shopping.presentation.ShoppingListButton
 import com.burixer85.minevera.shopping.presentation.ShoppingListRoute as ShoppingListScreenRoute
 import com.burixer85.minevera.voice.presentation.VoiceButton
@@ -28,6 +29,7 @@ fun AppNavHost(clock: Clock) {
                 onOpenItem = { navController.navigate(DetailRoute(it)) },
                 onScan = { navController.navigate(ScanRoute) },
                 headerActions = {
+                    ShareFridgeButton()
                     ShoppingListButton(onClick = { navController.navigate(ShoppingListRoute) })
                     Spacer(Modifier.size(8.dp))
                     ReminderBell()

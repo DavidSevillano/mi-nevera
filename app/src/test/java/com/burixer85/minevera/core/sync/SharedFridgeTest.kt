@@ -144,4 +144,22 @@ class SharedFridgeTest {
 
         assertEquals("Yogur", eventually { remote.puts.first { it.isNotEmpty() } }.single().name)
     }
+
+    @Test
+    fun `a lost connection is tried again`() = runTest {
+        remote.failures = 1
+        val fridge = sharedFridge()
+        fridge.start(backgroundScope)
+        fridge.create()
+
+        remote.otherPhone(com.burixer85.minevera.core.sync.RemoteChange.Upsert(milk()))
+
+        assertEquals("Leche", eventually { db.foodItemDao().observeAll().first { it.isNotEmpty() } }.single().name)
+    }
+
+    private fun milk() = RemoteItem(
+        syncId = "milk", barcode = null, name = "Leche", brand = null, imageUrl = null, packageSize = null, emoji = "🥛",
+        expiryDate = LocalDate.of(2027, 1, 12), dateSource = DateSource.MANUAL, location = StorageLocation.FRIDGE,
+        quantity = 1, addedAt = Instant.EPOCH,
+    )
 }

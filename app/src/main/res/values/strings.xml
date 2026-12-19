@@ -238,4 +238,19 @@
     <string name="voice_drop">Quitar %1$s</string>
     <string name="voice_missing">No encuentro: %1$s</string>
     <string name="voice_more">Añadir más</string>
+    <string name="share_button">Compartir nevera</string>
+    <string name="share_button_on">Nevera compartida</string>
+    <string name="share_title_off">Compartir nevera</string>
+    <string name="share_body_off">Lo que uno añade o quita, el otro lo ve en su móvil al momento.</string>
+    <string name="share_create">Crear nevera compartida</string>
+    <string name="share_have_code">¿Te han pasado un código?</string>
+    <string name="share_code_hint">Código de 6 letras</string>
+    <string name="share_join">Unirme</string>
+    <string name="share_title_on">Nevera compartida</string>
+    <string name="share_body_on">Quien escriba este código en su móvil verá esta misma nevera.</string>
+    <string name="share_send_code">Enviar código</string>
+    <string name="share_send_text">Únete a mi nevera en Mi Nevera con el código %s</string>
+    <string name="share_leave">Dejar de compartir</string>
+    <string name="share_error_offline">No hay conexión. Prueba otra vez.</string>
+    <string name="share_error_not_found">No hay ninguna nevera con ese código.</string>
 </resources>
