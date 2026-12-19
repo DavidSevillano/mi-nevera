@@ -7,6 +7,7 @@ import com.burixer85.minevera.core.data.local.entity.DeletedItemEntity
 import com.burixer85.minevera.core.data.local.entity.FoodItemEntity
 import com.burixer85.minevera.core.data.local.entity.OpenDaysEntity
 import com.burixer85.minevera.core.data.local.entity.knownProductKey
+import com.burixer85.minevera.core.data.local.entity.toEntity as toKnownEntity
 import com.burixer85.minevera.core.data.local.entity.toKnownProduct
 import com.burixer85.minevera.core.data.local.entity.toDomain
 import com.burixer85.minevera.core.data.local.entity.toEntity
@@ -159,10 +160,18 @@ class RoomFoodRepository @Inject constructor(
     override fun observeKnownProducts(): Flow<List<KnownProduct>> =
         known.observeAll().map { list -> list.map { it.toDomain() } }
 
-    /** Adds [item] to "my products", or bumps it; fresh produce with an estimated date has its own picker. */
+    /**
+     * Adds [item] to "my products", or bumps it. Fresh produce with an estimated date has its own picker, so it is only
+     * bumped when the user made that product themselves.
+     */
     private suspend fun remember(item: NewFoodItem, at: Instant) {
-        if (item.dateSource == DateSource.ESTIMATED) return
         val previous = known.get(knownProductKey(item.barcode, item.name))
-        known.upsert(item.toKnownProduct(timesAdded = (previous?.timesAdded ?: 0) + 1, at = at))
+        if (item.dateSource == DateSource.ESTIMATED && previous == null) return
+        known.upsert(item.toKnownProduct(timesAdded = (previous?.timesAdded ?: 0) + 1, at = at, usualDays = previous?.usualDays))
+    }
+
+    override suspend fun saveProduct(product: KnownProduct) {
+        val previous = known.get(knownProductKey(product.barcode, product.name))
+        known.upsert(product.toKnownEntity(timesAdded = previous?.timesAdded ?: 0, at = clock.instant()))
     }
 }

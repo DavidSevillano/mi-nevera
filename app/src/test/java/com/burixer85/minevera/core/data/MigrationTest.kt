@@ -134,4 +134,23 @@ class MigrationTest {
         assertEquals(null, item.openedAt)
         db.close()
     }
+
+    @Test
+    fun `version 5 keeps my products, none with a usual duration`() = runTest {
+        createVersion(5) {
+            execSQL(
+                "INSERT INTO known_products (`key`, barcode, name, brand, imageUrl, packageSize, emoji, location, " +
+                    "timesAdded, lastAddedAt) VALUES ('name:queso', NULL, 'Queso', NULL, NULL, NULL, '🧀', 'FRIDGE', 1, 1000)",
+            )
+        }
+
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .addMigrations(*ALL_MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        val product = db.knownProductDao().observeAll().first().single()
+        assertEquals("Queso", product.name)
+        assertEquals(null, product.usualDays)
+        db.close()
+    }
 }

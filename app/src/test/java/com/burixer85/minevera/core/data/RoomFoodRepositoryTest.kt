@@ -246,6 +246,39 @@ class RoomFoodRepositoryTest {
         assertEquals(StorageLocation.PANTRY, repo.observeKnownProducts().first().single().location)
     }
 
+    private val steaks = com.burixer85.minevera.core.domain.model.KnownProduct(
+        barcode = null, name = "Filetes de ternera", brand = null, imageUrl = null, packageSize = null, emoji = "🥩",
+        location = StorageLocation.FRIDGE, usualDays = 3,
+    )
+
+    @Test
+    fun `a product created by hand is kept in my products with how long it lasts`() = runTest {
+        repo.saveProduct(steaks)
+
+        assertEquals(listOf(steaks), repo.observeKnownProducts().first())
+        assertTrue(repo.observeItems().first().isEmpty())
+    }
+
+    @Test
+    fun `adding a created product keeps how long it lasts`() = runTest {
+        repo.saveProduct(steaks)
+
+        repo.saveShopping(listOf(yogurt(1, barcode = null, name = "Filetes de ternera").copy(dateSource = DateSource.ESTIMATED, emoji = "🥩")))
+        repo.saveShopping(listOf(yogurt(1, barcode = null, name = "Filetes de ternera").copy(dateSource = DateSource.MANUAL, emoji = "🥩")))
+
+        assertEquals(listOf(3), repo.observeKnownProducts().first().map { it.usualDays })
+    }
+
+    @Test
+    fun `a created product used more often comes first`() = runTest {
+        repo.saveProduct(steaks)
+        repo.saveProduct(steaks.copy(name = "Lentejas", emoji = "🥡"))
+
+        repo.saveShopping(listOf(yogurt(1, barcode = null, name = "Lentejas").copy(dateSource = DateSource.ESTIMATED)))
+
+        assertEquals(listOf("Lentejas", "Filetes de ternera"), repo.observeKnownProducts().first().map { it.name })
+    }
+
     private suspend fun row() = db.foodItemDao().observeAll().first().single()
 
     @Test

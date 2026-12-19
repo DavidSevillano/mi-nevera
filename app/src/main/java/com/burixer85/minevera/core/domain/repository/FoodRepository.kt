@@ -35,4 +35,7 @@ interface FoodRepository {
 
     /** Every product saved before (except estimated fresh produce), the most often added first. */
     fun observeKnownProducts(): Flow<List<KnownProduct>>
+
+    /** Keeps a product made by hand in "my products", without putting anything in the fridge. */
+    suspend fun saveProduct(product: KnownProduct)
 }

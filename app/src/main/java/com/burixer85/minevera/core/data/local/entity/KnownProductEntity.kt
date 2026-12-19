@@ -20,17 +20,24 @@ data class KnownProductEntity(
     val location: StorageLocation,
     val timesAdded: Int,
     val lastAddedAt: Instant,
+    val usualDays: Int? = null,
 )
 
 fun knownProductKey(barcode: String?, name: String): String = barcode ?: "name:" + name.trim().lowercase()
 
-fun NewFoodItem.toKnownProduct(timesAdded: Int, at: Instant) = KnownProductEntity(
+fun NewFoodItem.toKnownProduct(timesAdded: Int, at: Instant, usualDays: Int?) = KnownProductEntity(
     key = knownProductKey(barcode, name), barcode = barcode, name = name.trim(), brand = brand,
     imageUrl = imageUrl, packageSize = packageSize, emoji = emoji, location = location,
-    timesAdded = timesAdded, lastAddedAt = at,
+    timesAdded = timesAdded, lastAddedAt = at, usualDays = usualDays,
 )
 
 fun KnownProductEntity.toDomain() = KnownProduct(
     barcode = barcode, name = name, brand = brand, imageUrl = imageUrl, packageSize = packageSize,
-    emoji = emoji, location = location,
+    emoji = emoji, location = location, usualDays = usualDays,
+)
+
+fun KnownProduct.toEntity(timesAdded: Int, at: Instant) = KnownProductEntity(
+    key = knownProductKey(barcode, name), barcode = barcode, name = name.trim(), brand = brand, imageUrl = imageUrl,
+    packageSize = packageSize, emoji = emoji, location = location, timesAdded = timesAdded, lastAddedAt = at,
+    usualDays = usualDays,
 )

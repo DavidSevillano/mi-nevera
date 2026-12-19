@@ -9,4 +9,6 @@ data class KnownProduct(
     val packageSize: String?,
     val emoji: String,
     val location: StorageLocation,
+    /** For a product with no date on it (a tapper, meat from the butcher): the days it usually lasts. Null when the date is on the pack. */
+    val usualDays: Int? = null,
 )

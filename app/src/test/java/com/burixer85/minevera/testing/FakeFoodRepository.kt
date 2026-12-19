@@ -98,4 +98,8 @@ class FakeFoodRepository(private val clock: Clock) : FoodRepository {
     val knownProducts = MutableStateFlow<List<KnownProduct>>(emptyList())
 
     override fun observeKnownProducts(): Flow<List<KnownProduct>> = knownProducts
+
+    override suspend fun saveProduct(product: KnownProduct) {
+        knownProducts.update { list -> list.filterNot { it.barcode == product.barcode && it.name == product.name } + product }
+    }
 }
