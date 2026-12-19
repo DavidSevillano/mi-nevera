@@ -83,16 +83,24 @@ fun LocationChips(selected: StorageLocation, onSelect: (StorageLocation) -> Unit
 }
 
 @Composable
-fun QuantityStepper(value: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier, min: Int = 1, max: Int = 99) {
+fun QuantityStepper(
+    value: Int,
+    onChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    min: Int = 1,
+    max: Int = 99,
+    lessLabel: String = stringResource(R.string.quantity_less),
+    moreLabel: String = stringResource(R.string.quantity_more),
+) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        StepButton(Icons.Rounded.Remove, stringResource(R.string.quantity_less), enabled = value > min) { onChange(value - 1) }
+        StepButton(Icons.Rounded.Remove, lessLabel, enabled = value > min) { onChange(value - 1) }
         Text(
             value.toString(),
             style = AppType.Title17.tabular(),
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(min = 32.dp),
         )
-        StepButton(Icons.Rounded.Add, stringResource(R.string.quantity_more), enabled = value < max) { onChange(value + 1) }
+        StepButton(Icons.Rounded.Add, moreLabel, enabled = value < max) { onChange(value + 1) }
     }
 }
 

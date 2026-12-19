@@ -14,6 +14,7 @@ data class ItemRow(
     val urgency: Urgency,
     val daysLeft: Long,
     val estimated: Boolean,
+    val opened: Boolean = false,
 )
 
 enum class LocationFilter { ALL, FRIDGE, FREEZER, PANTRY }

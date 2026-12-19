@@ -83,11 +83,14 @@ fun EatFirstCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
-                        eatFirstLabel(row.urgency, row.daysLeft),
-                        style = AppType.Label12.bold(),
-                        color = AppColors.Danger,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            eatFirstLabel(row.urgency, row.daysLeft),
+                            style = AppType.Label12.bold(),
+                            color = AppColors.Danger,
+                        )
+                        if (row.opened) OpenedTag(Modifier.padding(start = 8.dp))
+                    }
                 }
                 Spacer(Modifier.width(8.dp))
                 EatButton(onClick = { onEatOne(row.id) })
@@ -137,11 +140,14 @@ fun ItemListCard(
                 Column(Modifier.weight(1f)) {
                     Text(displayName(row), style = AppType.Body14.bold(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val left = timeLeftLabel(timeLeft(today.plusDays(row.daysLeft), today))
-                    Text(
-                        if (row.estimated) stringResource(R.string.estimated_suffix, left) else left,
-                        style = AppType.Body14.bold(),
-                        color = urgencyColor(row.urgency),
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (row.estimated) stringResource(R.string.estimated_suffix, left) else left,
+                            style = AppType.Body14.bold(),
+                            color = urgencyColor(row.urgency),
+                        )
+                        if (row.opened) OpenedTag(Modifier.padding(start = 8.dp))
+                    }
                 }
                 Text(
                     shortDate(today.plusDays(row.daysLeft), today),
@@ -151,6 +157,17 @@ fun ItemListCard(
             }
         }
     }
+}
+
+/** Marks a pack that has been opened, so its shorter date makes sense at a glance. */
+@Composable
+private fun OpenedTag(modifier: Modifier = Modifier) {
+    Text(
+        stringResource(R.string.item_opened),
+        style = AppType.Label12.bold(),
+        color = AppColors.Accent,
+        modifier = modifier.background(AppColors.AccentSoft, RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+    )
 }
 
 @Composable

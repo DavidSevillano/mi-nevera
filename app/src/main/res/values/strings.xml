@@ -253,4 +253,16 @@
     <string name="share_leave">Dejar de compartir</string>
     <string name="share_error_offline">No hay conexión. Prueba otra vez.</string>
     <string name="share_error_not_found">No hay ninguna nevera con ese código.</string>
+    <string name="detail_open">Lo he abierto</string>
+    <string name="detail_open_title">¿Cuántos días dura abierto?</string>
+    <string name="detail_open_hint">La próxima vez que abras este producto ya saldrán estos días.</string>
+    <plurals name="detail_open_days">
+        <item quantity="one">día</item>
+        <item quantity="other">días</item>
+    </plurals>
+    <string name="detail_open_less">Un día menos</string>
+    <string name="detail_open_more">Un día más</string>
+    <string name="detail_open_save">Guardar</string>
+    <string name="detail_opened_on">Abierto el %1$s</string>
+    <string name="item_opened">Abierto</string>
 </resources>

@@ -156,4 +156,33 @@ class DetailViewModelTest {
 
         assertEquals(1, viewModel.state.value.draft!!.quantity)
     }
+
+    @Test
+    fun `opening starts at the days remembered for the product`() = runTest {
+        val item = repo.add("Tomate frito", today.plusDays(90))
+        repo.rememberedOpenDays[item.id] = 7
+
+        assertEquals(7, viewModel(item.id).state.first { it.draft != null && it.openDays == 7 }.openDays)
+    }
+
+    @Test
+    fun `a product never opened starts at three days`() = runTest {
+        val item = repo.add("Tomate frito", today.plusDays(90))
+
+        assertEquals(3, viewModel(item.id).loaded().openDays)
+    }
+
+    @Test
+    fun `opening a pack saves the days and closes the card`() = runTest {
+        val item = repo.add("Tomate frito", today.plusDays(90))
+        val viewModel = viewModel(item.id)
+        viewModel.loaded()
+
+        viewModel.closeEvents.test {
+            viewModel.open(5)
+            awaitItem()
+        }
+
+        assertEquals(listOf(item.id to 5), repo.opened)
+    }
 }

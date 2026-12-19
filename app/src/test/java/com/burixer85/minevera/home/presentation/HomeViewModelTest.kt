@@ -132,4 +132,15 @@ class HomeViewModelTest {
             assertTrue(after.isEmpty)
         }
     }
+
+    @Test
+    fun `an opened pack is marked as opened`() = runTest {
+        val sauce = repo.add("Tomate frito", today.plusDays(3))
+        repo.add("Yogur", today.plusDays(4))
+        repo.update(sauce.copy(openedAt = today))
+
+        val state = viewModel().loaded()
+
+        assertEquals(listOf(true, false), state.thisWeek.map { it.opened })
+    }
 }

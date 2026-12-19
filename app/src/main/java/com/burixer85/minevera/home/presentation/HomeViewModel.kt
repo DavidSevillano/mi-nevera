@@ -102,6 +102,7 @@ class HomeViewModel @Inject constructor(
         urgency = urgencyOf(expiryDate, today),
         daysLeft = daysLeft(expiryDate, today),
         estimated = dateSource == DateSource.ESTIMATED,
+        opened = openedAt != null,
     )
 
     private fun String.normalizedForSearch(): String =

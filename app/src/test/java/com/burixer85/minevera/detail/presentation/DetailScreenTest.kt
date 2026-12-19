@@ -26,10 +26,10 @@ class DetailScreenTest {
 
     @get:Rule val compose = createComposeRule()
 
-    private fun item(quantity: Int) = FoodItem(
+    private fun item(quantity: Int, openedAt: LocalDate? = null) = FoodItem(
         id = 1, barcode = null, name = "Huevos L", brand = null, imageUrl = null, packageSize = "12 uds",
         emoji = "🥚", expiryDate = LocalDate.of(2027, 1, 1), dateSource = DateSource.SCANNED,
-        location = StorageLocation.FRIDGE, quantity = quantity, addedAt = Instant.EPOCH,
+        location = StorageLocation.FRIDGE, quantity = quantity, addedAt = Instant.EPOCH, openedAt = openedAt,
     )
 
     private fun show(
@@ -39,18 +39,22 @@ class DetailScreenTest {
         onSplit: (Int, LocalDate) -> Unit = { _, _ -> },
         onShoppingList: Boolean = false,
         onAddToShoppingList: () -> Unit = {},
+        openedAt: LocalDate? = null,
+        openDays: Int = 3,
+        onOpen: (Int) -> Unit = {},
     ) =
         compose.setContent {
             MiNeveraTheme {
                 DetailScreen(
                     state = DetailUiState(
-                        original = item(quantity), draft = item(quantity), consumeCount = quantity, onShoppingList = onShoppingList,
+                        original = item(quantity, openedAt), draft = item(quantity, openedAt), consumeCount = quantity,
+                        onShoppingList = onShoppingList, openDays = openDays,
                     ),
                     today = LocalDate.of(2026, 12, 18),
                     onBack = {}, onNameChange = {}, onDateChange = {}, onLocationChange = {},
                     onQuantityChange = {}, onConsumeCountChange = {}, onSave = {},
                     onConsume = onConsume, onDelete = {}, onChangeImage = onChangeImage, onSplit = onSplit,
-                    onAddToShoppingList = onAddToShoppingList,
+                    onAddToShoppingList = onAddToShoppingList, onOpen = onOpen,
                 )
             }
         }
@@ -122,5 +126,27 @@ class DetailScreenTest {
         compose.onNodeWithContentDescription("Cambiar imagen").performClick()
 
         assertTrue(asked)
+    }
+
+    @Test
+    fun `a closed pack can be marked as opened with the days it lasts`() {
+        var opened: Int? = null
+        show(quantity = 1, openDays = 4, onOpen = { opened = it })
+
+        compose.onNodeWithText("Lo he abierto").performScrollTo().performClick()
+        compose.onNodeWithText("¿Cuántos días dura abierto?").assertIsDisplayed()
+        compose.onNodeWithText("4").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Un día más").performClick()
+        compose.onNodeWithText("Guardar").performClick()
+
+        assertEquals(5, opened)
+    }
+
+    @Test
+    fun `an opened pack says when it was opened`() {
+        show(quantity = 1, openedAt = LocalDate.of(2026, 12, 15))
+
+        compose.onNodeWithText("Abierto el 15 dic").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Lo he abierto").assertDoesNotExist()
     }
 }

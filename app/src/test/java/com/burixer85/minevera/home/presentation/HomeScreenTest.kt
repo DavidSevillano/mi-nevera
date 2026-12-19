@@ -116,4 +116,18 @@ class HomeScreenTest {
 
         assertTrue(scanned)
     }
+
+    @Test
+    fun `an opened pack says so in the list`() {
+        show(state.copy(thisWeek = listOf(row(2, "Tomate frito", Urgency.THIS_WEEK, 3).copy(opened = true))))
+
+        compose.onNodeWithText("Abierto").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an opened pack to eat first says so too`() {
+        show(state.copy(eatFirst = listOf(row(1, "Tomate frito", Urgency.TODAY, 0).copy(opened = true)), thisWeek = emptyList()))
+
+        compose.onNodeWithText("Abierto").assertIsDisplayed()
+    }
 }

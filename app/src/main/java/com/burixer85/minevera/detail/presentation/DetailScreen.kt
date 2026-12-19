@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.AddShoppingCart
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.EditCalendar
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -47,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.burixer85.minevera.R
+import com.burixer85.minevera.core.domain.shortDate
 import com.burixer85.minevera.core.domain.daysLeft
 import com.burixer85.minevera.core.domain.model.ConsumptionOutcome
 import com.burixer85.minevera.core.domain.model.DateSource
@@ -87,6 +89,7 @@ fun DetailRoute(onClose: () -> Unit, clock: Clock, viewModel: DetailViewModel = 
         onDelete = viewModel::delete,
         onSplit = viewModel::split,
         onAddToShoppingList = viewModel::addToShoppingList,
+        onOpen = viewModel::open,
         onChangeImage = { changingImage = true },
     )
     val item = state.draft
@@ -120,8 +123,10 @@ fun DetailScreen(
     onChangeImage: () -> Unit,
     onSplit: (Int, LocalDate) -> Unit,
     onAddToShoppingList: () -> Unit,
+    onOpen: (Int) -> Unit,
 ) {
     val item = state.draft ?: return
+    var openDays by remember { mutableStateOf<Int?>(null) }
     var pickingDate by remember { mutableStateOf(false) }
     var splitCount by remember { mutableStateOf<Int?>(null) }
     var pickingSplitDate by remember { mutableStateOf(false) }
@@ -189,6 +194,21 @@ fun DetailScreen(
                         Text(stringResource(sourceLabel(item.dateSource)), style = AppType.Label12, color = AppColors.Ink60)
                     }
                     DateChip(item.expiryDate, onClick = { pickingDate = true })
+                }
+                val openedAt = (state.original ?: item).openedAt
+                if (openedAt != null) {
+                    Text(
+                        stringResource(R.string.detail_opened_on, shortDate(openedAt, today)),
+                        style = AppType.Body14.bold(),
+                        color = AppColors.Ink80,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                } else {
+                    TextButton(onClick = { openDays = state.openDays }, modifier = Modifier.padding(top = 8.dp)) {
+                        Icon(Icons.Rounded.LockOpen, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.size(8.dp))
+                        Text(stringResource(R.string.detail_open), style = AppType.Body14.bold(), color = AppColors.Accent)
+                    }
                 }
             }
 
@@ -277,6 +297,38 @@ fun DetailScreen(
     if (pickingDate) {
         ExpiryDatePickerDialog(item.expiryDate, onPick = onDateChange, onDismiss = { pickingDate = false })
     }
+    openDays?.let { days ->
+        AlertDialog(
+            onDismissRequest = { openDays = null },
+            title = { Text(stringResource(R.string.detail_open_title), style = AppType.Title17) },
+            text = {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        QuantityStepper(
+                            days, { openDays = it }, max = MAX_OPEN_DAYS,
+                            lessLabel = stringResource(R.string.detail_open_less),
+                            moreLabel = stringResource(R.string.detail_open_more),
+                        )
+                        Spacer(Modifier.size(8.dp))
+                        Text(pluralStringResource(R.plurals.detail_open_days, days), style = AppType.Body14)
+                    }
+                    Text(
+                        stringResource(R.string.detail_open_hint),
+                        style = AppType.Label12,
+                        color = AppColors.Ink60,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { openDays = null; onOpen(days) }) { Text(stringResource(R.string.detail_open_save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { openDays = null }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+
     splitCount?.let { count ->
         val units = (state.original ?: item).quantity
         AlertDialog(
@@ -319,6 +371,8 @@ fun DetailScreen(
         )
     }
 }
+
+private const val MAX_OPEN_DAYS = 365
 
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {

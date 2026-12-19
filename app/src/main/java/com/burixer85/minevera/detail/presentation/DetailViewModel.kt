@@ -22,6 +22,9 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
+/** What the "Lo he abierto" dialog starts at for a product never opened before. */
+const val DEFAULT_OPEN_DAYS = 3
+
 data class DetailUiState(
     val original: FoodItem? = null,
     val draft: FoodItem? = null,
@@ -30,6 +33,8 @@ data class DetailUiState(
     val notFound: Boolean = false,
     /** The product is on the shopping list already. */
     val onShoppingList: Boolean = false,
+    /** The days the "Lo he abierto" dialog starts at: those chosen last time for this product. */
+    val openDays: Int = DEFAULT_OPEN_DAYS,
 ) {
     val hasChanges: Boolean get() = draft != null && draft != original
 }
@@ -56,7 +61,7 @@ class DetailViewModel @Inject constructor(
             _state.value = if (item == null) {
                 DetailUiState(notFound = true)
             } else {
-                DetailUiState(original = item, draft = item, consumeCount = item.quantity)
+                DetailUiState(original = item, draft = item, consumeCount = item.quantity, openDays = repo.openDays(id) ?: DEFAULT_OPEN_DAYS)
             }
             if (item == null) return@launch
             shoppingList.observe().collect { list ->
@@ -108,6 +113,14 @@ class DetailViewModel @Inject constructor(
     fun split(quantity: Int, expiryDate: LocalDate) {
         viewModelScope.launch {
             repo.split(id, quantity, expiryDate)
+            _closeEvents.send(Unit)
+        }
+    }
+
+    /** One unit was opened today and lasts [days] more; the card closes to show it in the list. */
+    fun open(days: Int) {
+        viewModelScope.launch {
+            repo.open(id, days)
             _closeEvents.send(Unit)
         }
     }
