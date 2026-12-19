@@ -4,6 +4,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -162,11 +171,14 @@ private fun CurrentRow(current: CurrentProduct, onManualName: (String) -> Unit, 
 private fun LastAddedRow(item: ScannedItem, onPlusOne: () -> Unit, onOtherDate: () -> Unit) {
     val name = item.name.ifBlank { stringResource(R.string.scan_unnamed) }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
-        ProductThumb(item.emoji, item.imageUrl, size = 48.dp)
+        Box {
+            ProductThumb(item.emoji, item.imageUrl, size = 48.dp)
+            if (item.quantity > 1) CountBadge(item.quantity, Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp))
+        }
         Spacer(Modifier.size(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                if (item.quantity > 1) stringResource(R.string.quantity_suffix, name, item.quantity) else name,
+                name,
                 style = AppType.Body14.bold(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -199,9 +211,13 @@ private fun LastAddedRow(item: ScannedItem, onPlusOne: () -> Unit, onOtherDate: 
             }
         }
         Spacer(Modifier.size(8.dp))
+        val haptics = LocalHapticFeedback.current
         val description = stringResource(R.string.scan_plus_one)
         Surface(
-            onClick = onPlusOne,
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onPlusOne()
+            },
             shape = RoundedCornerShape(14.dp),
             color = AppColors.AccentSoft,
             border = BorderStroke(1.dp, AppColors.Accent.copy(alpha = 0.12f)),
@@ -211,6 +227,24 @@ private fun LastAddedRow(item: ScannedItem, onPlusOne: () -> Unit, onOtherDate: 
                 Text("+1", style = AppType.Title17, color = AppColors.Accent)
             }
         }
+    }
+}
+
+/** How many units of the last product there are, on its picture so a long name never cuts it; it pops on every +1. */
+@Composable
+private fun CountBadge(count: Int, modifier: Modifier = Modifier) {
+    val scale = remember { Animatable(1f) }
+    LaunchedEffect(count) {
+        scale.snapTo(1.35f)
+        scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+    }
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = AppColors.Accent,
+        contentColor = Color.White,
+        modifier = modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value },
+    ) {
+        Text("×$count", style = AppType.Label12.bold().tabular(), modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
     }
 }
 

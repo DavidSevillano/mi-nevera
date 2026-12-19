@@ -102,7 +102,23 @@ class ScanScreenTest {
         show(ScanUiState(lastAdded = yogurt, sessionCount = 5, sessionThumbs = listOf("🥛", "🥣")))
 
         compose.onNodeWithText("Terminar (5)").assertIsDisplayed()
-        compose.onNodeWithText("Yogur griego natural ×4").assertIsDisplayed()
+        compose.onNodeWithText("Yogur griego natural").assertIsDisplayed()
+        compose.onNodeWithText("×4").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a long name never hides how many there are`() {
+        val nuggets = yogurt.copy(name = "Nuggets de pollo empanados congelados ultracongelados", quantity = 2)
+        show(ScanUiState(lastAdded = nuggets, sessionCount = 1))
+
+        compose.onNodeWithText("×2").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a single unit shows no count`() {
+        show(ScanUiState(lastAdded = yogurt.copy(quantity = 1), sessionCount = 1))
+
+        compose.onAllNodesWithText("×1").assertCountEquals(0)
     }
 
     @Test
