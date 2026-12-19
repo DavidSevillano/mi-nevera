@@ -74,14 +74,8 @@ fun VoiceButton(viewModel: VoiceViewModel = hiltViewModel()) {
         if (result.resultCode == Activity.RESULT_OK && !heard.isNullOrEmpty()) viewModel.onHeard(heard)
     }
     val listen = {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-ES")
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
-            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, MAX_GUESSES)
-            .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
         try {
-            recognizer.launch(intent)
+            recognizer.launch(recognizeSpeechIntent(prompt))
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(context, unavailable, Toast.LENGTH_LONG).show()
         }
@@ -109,6 +103,17 @@ fun VoiceButton(viewModel: VoiceViewModel = hiltViewModel()) {
 }
 
 private const val MAX_GUESSES = 5
+
+/**
+ * Google's dictation in Spanish, with a few guesses so the parser can pick one it understands. It is not asked to
+ * stay offline: on phones without its offline Spanish pack that makes it refuse to listen, and it goes offline by
+ * itself when it can.
+ */
+internal fun recognizeSpeechIntent(prompt: String): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-ES")
+    .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
+    .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, MAX_GUESSES)
 
 @Composable
 fun MicButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
