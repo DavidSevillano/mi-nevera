@@ -19,7 +19,7 @@ class FakeRemoteFridge : RemoteFridge {
     val removals = MutableStateFlow<List<String>>(emptyList())
     private val incoming = MutableSharedFlow<List<RemoteChange>>(replay = 16)
 
-    /** When set, the next put waits for it: a slow connection while the item changes here. */
+    /** When set, the next put is recorded and then waits for it: a slow connection while the item changes here. */
     var putGate: CompletableDeferred<Unit>? = null
 
     /** How many times listening fails, as when the connection drops. */
@@ -34,8 +34,9 @@ class FakeRemoteFridge : RemoteFridge {
     }
 
     override suspend fun put(householdId: String, item: RemoteItem) {
-        putGate?.also { putGate = null }?.await()
+        val gate = putGate?.also { putGate = null }
         puts.update { it + item }
+        gate?.await()
     }
 
     override suspend fun remove(householdId: String, syncId: String) {

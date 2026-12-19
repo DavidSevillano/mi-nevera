@@ -87,6 +87,7 @@ class FridgeSyncTest {
         val gate = CompletableDeferred<Unit>().also { remote.putGate = it }
         startSync()
         val id = rows.first().single().id
+        assertEquals(2, eventually { remote.puts.first { it.size == 1 } }.single().quantity)
 
         repo.consume(id, 1, ConsumptionOutcome.EATEN)
         gate.complete(Unit)
