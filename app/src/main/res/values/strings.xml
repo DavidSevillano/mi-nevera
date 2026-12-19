@@ -91,7 +91,6 @@
     <string name="scan_step_date">2 · Fecha</string>
     <string name="scan_hint_product">Apunta al código de barras</string>
     <string name="scan_hint_date">Ahora apunta a la fecha de caducidad</string>
-    <string name="scan_no_date">Sin fecha</string>
     <string name="scan_manual_date">Fecha a mano</string>
     <string name="scan_finish">Terminar (%d)</string>
     <string name="scan_in_this_shopping">Escaneados</string>
@@ -137,9 +136,6 @@
     <string name="manual_name">Nombre del producto</string>
     <string name="manual_expiry">Caduca el</string>
     <string name="manual_add_button">Añadir</string>
-    <string name="fresh_title">Productos sin fecha</string>
-    <string name="fresh_body">Les pongo una fecha aproximada que puedes cambiar después.</string>
-    <string name="fresh_other">Otro</string>
     <plurals name="fresh_days">
         <item quantity="one">≈ %d día</item>
         <item quantity="other">≈ %d días</item>
@@ -266,4 +262,26 @@
     <string name="detail_opened_on">Abierto el %1$s</string>
     <string name="item_opened">Abierto</string>
     <string name="scan_change_date">Cambiar la fecha</string>
+    <string name="scan_no_code">Sin código</string>
+    <string name="no_code_title">Productos sin código</string>
+    <string name="no_code_body">Toca uno para añadirlo.</string>
+    <string name="no_code_mine">Tus productos</string>
+    <string name="no_code_others">Otros, con fecha aproximada</string>
+    <string name="no_code_has_date">Fecha en el envase</string>
+    <plurals name="no_code_lasts">
+        <item quantity="one">Dura unos %d día</item>
+        <item quantity="other">Dura unos %d días</item>
+    </plurals>
+    <string name="create_product">Crear producto</string>
+    <string name="create_tapper">Tapper</string>
+    <string name="create_tapper_title">Nuevo tapper</string>
+    <string name="create_name">Nombre</string>
+    <string name="create_tapper_name">¿Qué lleva?</string>
+    <string name="create_tapper_example">Lentejas, cocido, macarrones…</string>
+    <string name="create_date_question">¿Tiene fecha de caducidad?</string>
+    <string name="create_has_date">Tiene fecha en el envase</string>
+    <string name="create_no_date">No tiene fecha</string>
+    <string name="create_lasts">Dura unos</string>
+    <string name="create_save">Guardar y añadir</string>
+    <string name="create_saved_hint">Se guarda en tus productos para la próxima vez.</string>
 </resources>

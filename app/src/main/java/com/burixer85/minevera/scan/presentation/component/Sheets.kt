@@ -12,6 +12,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -106,12 +109,18 @@ fun ManualEntrySheet(
     }
 }
 
-/** Grid of fresh products that carry no printed date; [onOther] opens the manual form instead. */
+/**
+ * Everything that has no barcode: the user's own products first (a tap adds them), then fresh produce with an
+ * estimated date, and the way to make a new product or a tapper.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FreshPickerSheet(
-    onPick: (FreshProduce, String) -> Unit,
-    onOther: () -> Unit,
+fun NoCodeSheet(
+    ownProducts: List<KnownProduct>,
+    onPickOwn: (KnownProduct) -> Unit,
+    onPickFresh: (FreshProduce, String) -> Unit,
+    onCreate: () -> Unit,
+    onTapper: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(
@@ -119,33 +128,89 @@ fun FreshPickerSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = AppColors.Surface,
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
-            Text(stringResource(R.string.fresh_title), style = AppType.Title17)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp),
+        ) {
+            Text(stringResource(R.string.no_code_title), style = AppType.Title17)
             Text(
-                stringResource(R.string.fresh_body),
+                stringResource(R.string.no_code_body),
                 style = AppType.Label12,
                 color = AppColors.Ink60,
                 modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
             )
-            val tiles: List<FreshProduce?> = FreshProduceCatalog.items + null
-            tiles.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 16.dp)) {
+                CreateButton("＋", stringResource(R.string.create_product), onCreate, Modifier.weight(1f))
+                CreateButton("🥡", stringResource(R.string.create_tapper), onTapper, Modifier.weight(1f))
+            }
+            if (ownProducts.isNotEmpty()) {
+                SheetSection(stringResource(R.string.no_code_mine))
+                ownProducts.chunked(3).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+                        row.forEach { product ->
+                            val hint = product.usualDays?.let { pluralStringResource(R.plurals.no_code_lasts, it, it) }
+                                ?: stringResource(R.string.no_code_has_date)
+                            OwnTile(product, hint, { onPickOwn(product) }, Modifier.weight(1f))
+                        }
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+            SheetSection(stringResource(R.string.no_code_others))
+            FreshProduceCatalog.items.chunked(3).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
                     row.forEach { produce ->
-                        if (produce == null) {
-                            Tile("✍️", stringResource(R.string.fresh_other), null, onOther, Modifier.weight(1f))
-                        } else {
-                            val name = stringResource(produce.nameRes)
-                            Tile(
-                                produce.emoji, name,
-                                pluralStringResource(R.plurals.fresh_days, produce.days, produce.days),
-                                { onPick(produce, name) },
-                                Modifier.weight(1f),
-                            )
-                        }
+                        val name = stringResource(produce.nameRes)
+                        Tile(
+                            produce.emoji, name,
+                            pluralStringResource(R.plurals.fresh_days, produce.days, produce.days),
+                            { onPickFresh(produce, name) },
+                            Modifier.weight(1f),
+                        )
                     }
                     repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SheetSection(title: String) {
+    Text(title, style = AppType.Label12.bold(), color = AppColors.Ink60, modifier = Modifier.padding(bottom = 8.dp))
+}
+
+@Composable
+private fun CreateButton(icon: String, label: String, onClick: () -> Unit, modifier: Modifier) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = AppColors.AccentSoft, modifier = modifier.height(52.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 8.dp),
+        ) {
+            Text(icon, style = AppType.Title17, color = AppColors.Accent)
+            Spacer(Modifier.width(6.dp))
+            Text(label, style = AppType.Body14.bold(), color = AppColors.Accent, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun OwnTile(product: KnownProduct, hint: String, onClick: () -> Unit, modifier: Modifier) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = AppColors.Background, modifier = modifier) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
+        ) {
+            ProductThumb(product.emoji, product.imageUrl, size = 40.dp)
+            Spacer(Modifier.height(4.dp))
+            Text(product.name, style = AppType.Label12.bold(), textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(hint, style = AppType.Label12, color = AppColors.Ink60, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

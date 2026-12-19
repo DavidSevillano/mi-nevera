@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -61,6 +62,8 @@ class ScanScreenTest {
         onAcceptDetectedDate: () -> Unit = {},
         onKnownProductPicked: (KnownProduct) -> Unit = {},
         onChangeLastDate: (LocalDate) -> Unit = {},
+        onOwnProductPicked: (KnownProduct) -> Unit = {},
+        onCreateProduct: (KnownProduct) -> Unit = {},
     ) = compose.setContent {
         MiNeveraTheme {
             ScanScreen(
@@ -84,6 +87,9 @@ class ScanScreenTest {
                 onAcceptDetectedDate = onAcceptDetectedDate,
                 onKnownProductPicked = onKnownProductPicked,
                 onChangeLastDate = onChangeLastDate,
+                onOwnProductPicked = onOwnProductPicked,
+                onCreateProduct = onCreateProduct,
+                imagePicker = { _, _, _, _, _ -> },
                 onPaused = {},
                 onFinish = {},
                 cameraContent = {},
@@ -130,6 +136,84 @@ class ScanScreenTest {
         compose.onNodeWithContentDescription("Cambiar la fecha").performClick()
 
         compose.onNodeWithText("Aceptar").assertIsDisplayed()
+    }
+
+    // Inside the bottom sheets taps go through the accessibility action: Robolectric does not deliver touches there.
+    private val steaks = KnownProduct(
+        barcode = null, name = "Filetes de ternera", brand = null, imageUrl = null, packageSize = null, emoji = "🥩",
+        location = StorageLocation.FRIDGE, usualDays = 3,
+    )
+
+    @Test
+    fun `products without a code have a sheet of their own`() {
+        var picked: KnownProduct? = null
+        show(ScanUiState(knownProducts = listOf(known("Panettone chocolate", "1"), steaks)), onOwnProductPicked = { picked = it })
+
+        compose.onNodeWithText("Sin código").performClick()
+        compose.onNodeWithText("Panettone chocolate").assertDoesNotExist()
+        compose.onNodeWithText("Dura unos 3 días").assertIsDisplayed()
+        compose.onNodeWithText("Filetes de ternera").performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals(steaks, picked)
+    }
+
+    @Test
+    fun `a product with its date on the pack is made with no duration`() {
+        var made: KnownProduct? = null
+        show(ScanUiState(), onCreateProduct = { made = it })
+
+        compose.onNodeWithText("Sin código").performClick()
+        compose.onNodeWithText("Crear producto").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNode(hasSetTextAction()).performTextInput("Huevos camperos")
+        compose.onNodeWithText("Guardar y añadir").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals("Huevos camperos", made?.name)
+        assertEquals(null, made?.barcode)
+        assertEquals(null, made?.usualDays)
+        assertEquals(StorageLocation.FRIDGE, made?.location)
+    }
+
+    @Test
+    fun `a product with no date is made with the days it lasts`() {
+        var made: KnownProduct? = null
+        show(ScanUiState(), onCreateProduct = { made = it })
+
+        compose.onNodeWithText("Sin código").performClick()
+        compose.onNodeWithText("Crear producto").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNode(hasSetTextAction()).performTextInput("Filetes")
+        compose.onNodeWithText("No tiene fecha").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithContentDescription("Un día más").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Guardar y añadir").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals(4, made?.usualDays)
+    }
+
+    @Test
+    fun `a tapper lasts four days in the fridge`() {
+        var made: KnownProduct? = null
+        show(ScanUiState(), onCreateProduct = { made = it })
+
+        compose.onNodeWithText("Sin código").performClick()
+        compose.onNodeWithText("Tapper").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNode(hasSetTextAction()).performTextInput("Lentejas")
+        compose.onNodeWithText("Guardar y añadir").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals(KnownProduct(null, "Lentejas", null, null, null, "🥡", StorageLocation.FRIDGE, usualDays = 4), made)
+    }
+
+    @Test
+    fun `a tapper in the freezer lasts three months`() {
+        var made: KnownProduct? = null
+        show(ScanUiState(), onCreateProduct = { made = it })
+
+        compose.onNodeWithText("Sin código").performClick()
+        compose.onNodeWithText("Tapper").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNode(hasSetTextAction()).performTextInput("Cocido")
+        compose.onNodeWithText("Congelador").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Guardar y añadir").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+
+        assertEquals(StorageLocation.FREEZER, made?.location)
+        assertEquals(90, made?.usualDays)
     }
 
     @Test

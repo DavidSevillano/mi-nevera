@@ -80,7 +80,10 @@ import com.burixer85.minevera.core.presentation.theme.tabular
 import com.burixer85.minevera.scan.domain.FreshProduce
 import com.burixer85.minevera.scan.presentation.camera.CameraPreview
 import com.burixer85.minevera.scan.presentation.camera.ScanAnalyzer
-import com.burixer85.minevera.scan.presentation.component.FreshPickerSheet
+import com.burixer85.minevera.scan.presentation.component.CreateProductSheet
+import com.burixer85.minevera.scan.presentation.component.ImagePickerSlot
+import com.burixer85.minevera.scan.presentation.component.NoCodeSheet
+import com.burixer85.minevera.image.presentation.ProductImagePicker
 import com.burixer85.minevera.scan.presentation.component.ManualEntrySheet
 import com.burixer85.minevera.scan.presentation.component.ScanTray
 import com.burixer85.minevera.scan.presentation.component.StepIndicator
@@ -159,6 +162,9 @@ fun ScanRoute(
         onAcceptDetectedDate = viewModel::onAcceptDetectedDate,
         onKnownProductPicked = viewModel::onKnownProductPicked,
         onChangeLastDate = viewModel::onChangeLastDate,
+        onOwnProductPicked = viewModel::onOwnProductPicked,
+        onCreateProduct = viewModel::onCreateProduct,
+        imagePicker = { name, emoji, hasPhoto, onPick, onDismiss -> ProductImagePicker(name, emoji, hasPhoto, onPick, onDismiss) },
         onPaused = viewModel::onPaused,
         onFinish = viewModel::onFinish,
         cameraContent = { CameraPreview(analyzer, state.torchOn, Modifier.fillMaxSize()) },
@@ -187,6 +193,9 @@ fun ScanScreen(
     onAcceptDetectedDate: () -> Unit,
     onKnownProductPicked: (KnownProduct) -> Unit,
     onChangeLastDate: (LocalDate) -> Unit,
+    onOwnProductPicked: (KnownProduct) -> Unit,
+    onCreateProduct: (KnownProduct) -> Unit,
+    imagePicker: ImagePickerSlot,
     onPaused: (Boolean) -> Unit,
     onFinish: () -> Unit,
     cameraContent: @Composable () -> Unit,
@@ -196,7 +205,9 @@ fun ScanScreen(
     var pickingDate by remember { mutableStateOf(false) }
     var showKnownProducts by remember { mutableStateOf(false) }
     var changingLastDate by remember { mutableStateOf(false) }
-    val dialogOpen = showFreshPicker || showManualEntry || pickingDate || changingLastDate || showKnownProducts || state.leftFromLastTime > 0
+    // Making a product by hand: false for any product, true for a tapper.
+    var creating by remember { mutableStateOf<Boolean?>(null) }
+    val dialogOpen = creating != null || showFreshPicker || showManualEntry || pickingDate || changingLastDate || showKnownProducts || state.leftFromLastTime > 0
     LaunchedEffect(dialogOpen) { onPaused(dialogOpen) }
 
     Box(Modifier.fillMaxSize().background(CameraBackground)) {
@@ -288,16 +299,36 @@ fun ScanScreen(
     }
 
     if (showFreshPicker) {
-        FreshPickerSheet(
-            onPick = { produce, name ->
+        NoCodeSheet(
+            ownProducts = state.ownProducts,
+            onPickOwn = {
+                showFreshPicker = false
+                onOwnProductPicked(it)
+            },
+            onPickFresh = { produce, name ->
                 showFreshPicker = false
                 onFreshPicked(produce, name)
             },
-            onOther = {
+            onCreate = {
                 showFreshPicker = false
-                showManualEntry = true
+                creating = false
+            },
+            onTapper = {
+                showFreshPicker = false
+                creating = true
             },
             onDismiss = { showFreshPicker = false },
+        )
+    }
+    creating?.let { tapper ->
+        CreateProductSheet(
+            tapper = tapper,
+            imagePicker = imagePicker,
+            onCreate = {
+                creating = null
+                onCreateProduct(it)
+            },
+            onDismiss = { creating = null },
         )
     }
     if (showKnownProducts) {

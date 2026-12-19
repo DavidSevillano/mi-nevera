@@ -30,7 +30,7 @@
 - 🔳 **Date inside the code:** the new square GS1 DataMatrix codes, the long GS1-128 codes on meat and fish and QR codes with a GS1 link carry the expiry date. One scan adds the product with its date, and the same product with another date becomes a row of its own.
 - 🔢 **One item with a quantity:** four identical yogurts are one row with `×4`. Tap **+1** instead of scanning the same thing again and the count on its picture goes up; the same barcode left in front of the camera is never counted twice. Same product with another date? Tap **Otra fecha** and only that date is scanned, as a row of its own. Already saved? Open the product and tap **Separar con otra fecha** to give some of its units another date.
 - 📭 **Opened packs:** tap **Lo he abierto** on a product and choose how many days it lasts once open. The date becomes the earlier of that and the one on the pack, only one unit is opened if there are several, and the app remembers the days for that product next time. The list marks it as **Abierto**.
-- 🥬 **Fresh food without a date:** pick it from a grid (lettuce, chicken, bread…) and it gets a sensible estimated date you can change later.
+- 🥬 **No barcode:** tap **Sin código**. Your own products come first and are one tap away; fresh food from a grid (lettuce, chicken, bread…) gets a sensible estimated date you can change later. **Crear producto** makes a product with its name, picture and place, either with the date on the pack (eggs) or lasting a number of days (meat from the butcher), and keeps it for next time. **Tapper** does the same for home cooking: four days in the fridge, three months in the freezer.
 - 🔁 **My products:** everything you have saved before is one tap away. Pick it from the list and only its date is left to scan; scanning its barcode again brings back the name and picture you gave it.
 - 🖼️ **Choose the picture:** tap a product's picture to pick a photo found by its name on Open Food Facts, take one with the camera, choose one from the gallery or use an emoji.
 - ✅ **Review before saving:** every product in one list. Only the dates the app is not sure about are highlighted in amber. A date read wrong can also be fixed straight away by tapping it in the scanner tray.
@@ -103,7 +103,7 @@ com.burixer85.minevera
 
 ## 🧪 Tests
 
-352 unit and UI tests run on the JVM, no emulator needed:
+365 unit and UI tests run on the JVM, no emulator needed:
 
 ```bash
 ./gradlew testDebugUnitTest
