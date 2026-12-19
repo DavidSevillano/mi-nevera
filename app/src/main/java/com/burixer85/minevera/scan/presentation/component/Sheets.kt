@@ -187,15 +187,16 @@ private fun SheetSection(title: String) {
 
 @Composable
 private fun CreateButton(icon: String, label: String, onClick: () -> Unit, modifier: Modifier) {
-    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = AppColors.AccentSoft, modifier = modifier.height(52.dp)) {
+    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp), color = AppColors.AccentSoft, modifier = modifier.heightIn(min = 52.dp)) {
+        // Two lines rather than a cut label when the phone uses a large font.
         Row(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 8.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
         ) {
             Text(icon, style = AppType.Title17, color = AppColors.Accent)
             Spacer(Modifier.width(6.dp))
-            Text(label, style = AppType.Body14.bold(), color = AppColors.Accent, maxLines = 1)
+            Text(label, style = AppType.Body14.bold(), color = AppColors.Accent, textAlign = TextAlign.Center, maxLines = 2)
         }
     }
 }
