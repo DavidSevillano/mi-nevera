@@ -103,19 +103,19 @@ com.burixer85.minevera
 
 ## 🧪 Tests
 
-377 unit and UI tests run on the JVM, no emulator needed:
+387 unit and UI tests run on the JVM, no emulator needed:
 
 ```bash
 ./gradlew testDebugUnitTest
 ```
 
-They cover the date parser (separators, month names, lot and production dates, OCR fixes), frame consensus, urgency and monthly statistics, the Room repository (merging quantities, consuming the last unit), the Open Food Facts clients (product lookup and photo search), the database migrations, the sync with the shared fridge (pending changes, deletions, changes from the other phone, lost connections), every ViewModel (including scan timing, such as ignoring a barcode until it leaves the camera), the WorkManager reminder schedule and the main screens with Compose UI tests on Robolectric.
+They cover the date parser (separators, month names, lot and production dates, OCR fixes), frame consensus, urgency and monthly statistics, the Room repository (merging quantities, consuming the last unit), the Open Food Facts clients (product lookup and photo search), the database migrations, the sync with the shared fridge (pending changes, deletions, changes from the other phone, lost connections, photos taken on the phone), every ViewModel (including scan timing, such as ignoring a barcode until it leaves the camera), the WorkManager reminder schedule and the main screens with Compose UI tests on Robolectric.
 
 ---
 
 ## 🔒 Privacy
 
-Camera frames are processed on the phone and never stored or uploaded. The only data that leaves the device is the barcode number, sent to Open Food Facts to get the product name, and the product name when you look for a picture. Photos you take or pick stay inside the app. If you share the fridge, its items (names, dates, quantities, places and internet pictures) are kept in the shared fridge in Firebase so the other phones can see them; pictures from your gallery are never sent. Nobody needs an account, and there are no ads or analytics.
+Camera frames are processed on the phone and never stored or uploaded. The only data that leaves the device is the barcode number, sent to Open Food Facts to get the product name, and the product name when you look for a picture. Photos you take or pick stay inside the app. If you share the fridge, its items (names, dates, quantities, places and pictures) are kept in the shared fridge in Firebase so the other phones can see them; a photo taken on the phone travels as a small copy (480 pixels at most). Nobody needs an account, and there are no ads or analytics.
 
 ---
 

@@ -23,7 +23,7 @@ import com.burixer85.minevera.core.data.local.entity.ShoppingListEntity
         FoodItemEntity::class, ConsumptionEventEntity::class, ProductCacheEntity::class, KnownProductEntity::class,
         ShoppingListEntity::class, DeletedItemEntity::class, OpenDaysEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

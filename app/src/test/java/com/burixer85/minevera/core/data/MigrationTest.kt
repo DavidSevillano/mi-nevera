@@ -153,4 +153,29 @@ class MigrationTest {
         assertEquals(null, product.usualDays)
         db.close()
     }
+    @Test
+    fun `version 6 shares again the items with a picture taken on the phone`() = runTest {
+        createVersion(6) {
+            fun insert(syncId: String, image: String?) = execSQL(
+                "INSERT INTO food_items (barcode, name, brand, imageUrl, packageSize, emoji, expiryDate, dateSource, " +
+                    "location, quantity, addedAt, syncId, pendingSync, version) VALUES (NULL, ?, NULL, ?, NULL, '🍮', " +
+                    "'2027-01-02', 'MANUAL', 'FRIDGE', 1, 1000, ?, 0, 3)",
+                arrayOf(syncId, image, syncId),
+            )
+            insert("cream", "file:///data/images/crema.jpg")
+            insert("milk", "https://images.openfoodfacts.org/leche.jpg")
+            insert("cheese", null)
+        }
+
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .addMigrations(*ALL_MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        val items = db.foodItemDao().observeAll().first().associateBy { it.syncId }
+        assertEquals(true, items.getValue("cream").pendingSync)
+        assertEquals(4L, items.getValue("cream").version)
+        assertEquals(false, items.getValue("milk").pendingSync)
+        assertEquals(false, items.getValue("cheese").pendingSync)
+        db.close()
+    }
 }

@@ -12,7 +12,11 @@ import javax.inject.Inject
  * shows: changes made here are handed over, and changes from the other phones are written into it, except over a
  * change made here that is still on its way (the last change wins).
  */
-class FridgeSync @Inject constructor(private val db: AppDatabase, private val remote: RemoteFridge) {
+class FridgeSync @Inject constructor(
+    private val db: AppDatabase,
+    private val remote: RemoteFridge,
+    private val photos: SharedPhotos,
+) {
 
     private val items = db.foodItemDao()
     private val deleted = db.deletedItemDao()
@@ -46,8 +50,7 @@ class FridgeSync @Inject constructor(private val db: AppDatabase, private val re
                     if (deleted.contains(item.syncId)) continue
                     val local = items.getBySyncId(item.syncId)
                     if (local?.pendingSync == true) continue
-                    // A picture from this phone's gallery never travels, so the shared copy has none.
-                    val picture = item.imageUrl ?: local?.imageUrl?.takeIf { it.startsWith(LOCAL_PICTURE) }
+                    val picture = pictureFor(item, local?.imageUrl?.takeIf { it.startsWith(LOCAL_PICTURE) })
                     val entity = item.toEntity(id = local?.id ?: 0, imageUrl = picture, version = local?.version ?: 0)
                     if (local == null) items.insert(entity) else items.update(entity)
                 }
@@ -59,12 +62,30 @@ class FridgeSync @Inject constructor(private val db: AppDatabase, private val re
         }
     }
 
-    private fun FoodItemEntity.toRemote() = RemoteItem(
-        syncId = syncId, barcode = barcode, name = name, brand = brand,
-        imageUrl = imageUrl?.takeUnless { it.startsWith(LOCAL_PICTURE) }, packageSize = packageSize, emoji = emoji,
-        expiryDate = expiryDate, dateSource = dateSource, location = location, quantity = quantity, addedAt = addedAt,
-        openedAt = openedAt,
-    )
+    /**
+     * A picture from the internet is shared as it is. One taken on a phone travels as a small copy, which the other
+     * phones keep as a file of their own; the phone that took it keeps its whole picture. Items shared by an older
+     * version come with no picture at all, so the one this phone has stays.
+     */
+    private suspend fun pictureFor(item: RemoteItem, localFile: String?): String? = when {
+        item.imageUrl != null -> item.imageUrl
+        item.photo != null && item.photoId != null ->
+            localFile?.takeIf { photoId(it) == item.photoId } ?: photos.keep(item.photoId, item.photo) ?: localFile
+        else -> localFile
+    }
+
+    private suspend fun FoodItemEntity.toRemote(): RemoteItem {
+        val localFile = imageUrl?.takeIf { it.startsWith(LOCAL_PICTURE) }
+        return RemoteItem(
+            syncId = syncId, barcode = barcode, name = name, brand = brand,
+            imageUrl = imageUrl.takeIf { localFile == null }, packageSize = packageSize, emoji = emoji,
+            expiryDate = expiryDate, dateSource = dateSource, location = location, quantity = quantity, addedAt = addedAt,
+            openedAt = openedAt, photo = localFile?.let { photos.shrink(it) }, photoId = localFile?.let(::photoId),
+        )
+    }
+
+    /** The same picture has the same id on every phone: its file name where it was taken. */
+    private fun photoId(address: String) = address.substringAfterLast('/').removeSuffix(".jpg").removePrefix(SHARED_PREFIX)
 
     private fun RemoteItem.toEntity(id: Long, imageUrl: String?, version: Long) = FoodItemEntity(
         id = id, barcode = barcode, name = name, brand = brand, imageUrl = imageUrl, packageSize = packageSize,
@@ -74,5 +95,6 @@ class FridgeSync @Inject constructor(private val db: AppDatabase, private val re
 
     private companion object {
         const val LOCAL_PICTURE = "file:"
+        const val SHARED_PREFIX = "shared-"
     }
 }

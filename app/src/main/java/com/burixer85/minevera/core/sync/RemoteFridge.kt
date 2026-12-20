@@ -21,6 +21,9 @@ data class RemoteItem(
     val quantity: Int,
     val addedAt: Instant,
     val openedAt: LocalDate? = null,
+    /** A small copy of a picture taken on a phone, see [SharedPhotos], and the name that picture has there. */
+    val photo: String? = null,
+    val photoId: String? = null,
 )
 
 sealed interface RemoteChange {

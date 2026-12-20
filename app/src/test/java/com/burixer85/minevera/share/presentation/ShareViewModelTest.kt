@@ -13,6 +13,7 @@ import com.burixer85.minevera.core.sync.SharedFridge
 import com.burixer85.minevera.core.sync.ShareState
 import com.burixer85.minevera.testing.FakeHouseholdService
 import com.burixer85.minevera.testing.FakeRemoteFridge
+import com.burixer85.minevera.testing.FakeSharedPhotos
 import com.burixer85.minevera.testing.MainDispatcherRule
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -49,7 +50,7 @@ class ShareViewModelTest {
         SharedFridge(
             keys = FirebaseKeys("key", "1:2:android:3", "mi-nevera"), service = service,
             store = HouseholdStore(PreferenceDataStoreFactory.create(scope = backgroundScope) { tmp.newFile("s.preferences_pb") }),
-            db = db, sync = FridgeSync(db, FakeRemoteFridge()),
+            db = db, sync = FridgeSync(db, FakeRemoteFridge(), FakeSharedPhotos()),
         ),
     )
 

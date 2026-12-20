@@ -10,6 +10,7 @@ import com.burixer85.minevera.core.domain.model.DateSource
 import com.burixer85.minevera.core.domain.model.NewFoodItem
 import com.burixer85.minevera.core.domain.model.StorageLocation
 import com.burixer85.minevera.testing.FakeRemoteFridge
+import com.burixer85.minevera.testing.FakeSharedPhotos
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -35,6 +36,7 @@ class FridgeSyncTest {
     private lateinit var db: AppDatabase
     private lateinit var repo: RoomFoodRepository
     private val remote = FakeRemoteFridge()
+    private val photos = FakeSharedPhotos()
     private val clock = Clock.fixed(Instant.parse("2026-12-19T10:00:00Z"), ZoneOffset.UTC)
     private val date = LocalDate.of(2027, 1, 12)
 
@@ -54,9 +56,9 @@ class FridgeSyncTest {
         expiryDate = date, dateSource = DateSource.MANUAL, location = StorageLocation.FRIDGE, quantity = quantity,
     )
 
-    private fun remoteItem(syncId: String, name: String = "Leche", quantity: Int = 1, imageUrl: String? = null) =
+    private fun remoteItem(syncId: String, name: String = "Leche", quantity: Int = 1, imageUrl: String? = null, photo: String? = null, photoId: String? = null) =
         RemoteItem(
-            syncId = syncId, barcode = null, name = name, brand = null, imageUrl = imageUrl, packageSize = null,
+            syncId = syncId, photo = photo, photoId = photoId, barcode = null, name = name, brand = null, imageUrl = imageUrl, packageSize = null,
             emoji = "🥛", expiryDate = date, dateSource = DateSource.MANUAL, location = StorageLocation.FRIDGE,
             quantity = quantity, addedAt = Instant.parse("2026-12-18T09:00:00Z"),
         )
@@ -68,7 +70,7 @@ class FridgeSyncTest {
     private val rows get() = db.foodItemDao().observeAll()
 
     private fun kotlinx.coroutines.test.TestScope.startSync() =
-        backgroundScope.launch { FridgeSync(db, remote).run("home") }
+        backgroundScope.launch { FridgeSync(db, remote, photos).run("home") }
 
     @Test
     fun `an item added here is handed to the shared fridge`() = runTest {
@@ -183,5 +185,50 @@ class FridgeSyncTest {
         remote.otherPhone(RemoteChange.Upsert(remoteItem(local.syncId, name = "Yogur griego", quantity = 1)))
         val updated = eventually { rows.first { it.single().quantity == 1 } }.single()
         assertEquals("file:///data/pictures/yogur.jpg", updated.imageUrl)
+    }
+    @Test
+    fun `a picture taken on this phone travels small to the other phone`() = runTest {
+        repo.saveShopping(listOf(item(imageUrl = "file:///data/images/crema.jpg")))
+        startSync()
+
+        val put = eventually { remote.puts.first { it.isNotEmpty() } }.single()
+        assertNull(put.imageUrl)
+        assertEquals("small:file:///data/images/crema.jpg", put.photo)
+        assertEquals("crema", put.photoId)
+    }
+
+    @Test
+    fun `a picture taken on the other phone shows up here`() = runTest {
+        startSync()
+
+        remote.otherPhone(RemoteChange.Upsert(remoteItem("cream", name = "Crema catalana", photo = "jpeg", photoId = "crema")))
+
+        val row = eventually { rows.first { it.isNotEmpty() } }.single()
+        assertEquals("file:///images/shared-crema.jpg", row.imageUrl)
+        assertEquals(listOf("crema" to "jpeg"), photos.kept)
+    }
+
+    @Test
+    fun `the picture taken here is kept whole, not swapped for its small copy`() = runTest {
+        repo.saveShopping(listOf(item(imageUrl = "file:///data/images/crema.jpg")))
+        val local = rows.first().single()
+        startSync()
+        eventually { rows.first { it.single().pendingSync.not() } }
+
+        remote.otherPhone(
+            RemoteChange.Upsert(remoteItem(local.syncId, name = "Yogur griego", quantity = 1, photo = "jpeg", photoId = "crema")),
+        )
+
+        val updated = eventually { rows.first { it.single().quantity == 1 } }.single()
+        assertEquals("file:///data/images/crema.jpg", updated.imageUrl)
+        assertTrue(photos.kept.isEmpty())
+    }
+
+    @Test
+    fun `a small copy received here travels on with the same picture id`() = runTest {
+        repo.saveShopping(listOf(item(imageUrl = "file:///data/images/shared-crema.jpg")))
+        startSync()
+
+        assertEquals("crema", eventually { remote.puts.first { it.isNotEmpty() } }.single().photoId)
     }
 }

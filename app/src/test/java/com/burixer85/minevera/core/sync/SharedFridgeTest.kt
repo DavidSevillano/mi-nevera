@@ -11,6 +11,7 @@ import com.burixer85.minevera.core.domain.model.NewFoodItem
 import com.burixer85.minevera.core.domain.model.StorageLocation
 import com.burixer85.minevera.testing.FakeHouseholdService
 import com.burixer85.minevera.testing.FakeRemoteFridge
+import com.burixer85.minevera.testing.FakeSharedPhotos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -55,7 +56,7 @@ class SharedFridgeTest {
     private fun TestScope.sharedFridge(keys: FirebaseKeys = this@SharedFridgeTest.keys) = SharedFridge(
         keys = keys, service = service,
         store = HouseholdStore(PreferenceDataStoreFactory.create(scope = backgroundScope) { tmp.newFile("share.preferences_pb") }),
-        db = db, sync = FridgeSync(db, remote),
+        db = db, sync = FridgeSync(db, remote, FakeSharedPhotos()),
     )
 
     private suspend fun <T> eventually(block: suspend () -> T): T =
