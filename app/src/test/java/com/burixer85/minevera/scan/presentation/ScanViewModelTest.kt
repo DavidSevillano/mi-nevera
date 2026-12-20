@@ -458,6 +458,20 @@ class ScanViewModelTest {
     }
 
     @Test
+    fun `minus one takes back a unit added by mistake`() = runTest {
+        val vm = viewModel()
+        scanBarcode(vm, MILK)
+        vm.onManualDate(today.plusDays(5))
+        runCurrent()
+        vm.onPlusOne()
+        vm.onPlusOne()
+
+        vm.onMinusOne()
+
+        assertEquals(2, store.items.value.single().quantity)
+    }
+
+    @Test
     fun `other date asks again only for the date and keeps both units apart`() = runTest {
         val vm = viewModel()
         scanBarcode(vm, MILK)

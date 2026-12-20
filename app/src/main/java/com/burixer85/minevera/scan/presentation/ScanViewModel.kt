@@ -222,6 +222,7 @@ class ScanViewModel @Inject constructor(
     }
 
     fun onPlusOne() = store.incrementLast()
+    fun onMinusOne() = store.decrementLast()
 
     /** The date of the last product was read wrong: the one the user picks replaces it. */
     fun onChangeLastDate(date: LocalDate) {

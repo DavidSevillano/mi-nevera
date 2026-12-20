@@ -69,6 +69,7 @@ fun ScanTray(
     state: ScanUiState,
     onManualName: (String) -> Unit,
     onPlusOne: () -> Unit,
+    onMinusOne: () -> Unit,
     onOtherDate: () -> Unit,
     onCancelProduct: () -> Unit,
     onNoCode: () -> Unit,
@@ -81,7 +82,7 @@ fun ScanTray(
         val current = state.current
         when {
             current != null -> CurrentRow(current, onManualName, onCancelProduct)
-            state.lastAdded != null -> LastAddedRow(state.lastAdded, onPlusOne, onOtherDate, onChangeLastDate)
+            state.lastAdded != null -> LastAddedRow(state.lastAdded, onPlusOne, onMinusOne, onOtherDate, onChangeLastDate)
             else -> Text(
                 stringResource(R.string.scan_first_product),
                 style = AppType.Body14,
@@ -172,7 +173,7 @@ private fun CurrentRow(current: CurrentProduct, onManualName: (String) -> Unit, 
 }
 
 @Composable
-private fun LastAddedRow(item: ScannedItem, onPlusOne: () -> Unit, onOtherDate: () -> Unit, onChangeDate: () -> Unit) {
+private fun LastAddedRow(item: ScannedItem, onPlusOne: () -> Unit, onMinusOne: () -> Unit, onOtherDate: () -> Unit, onChangeDate: () -> Unit) {
     val name = item.name.ifBlank { stringResource(R.string.scan_unnamed) }
     // The buttons go under the product, so a large font never squeezes its name and date.
     Column(Modifier.padding(bottom = 4.dp)) {
@@ -230,22 +231,29 @@ private fun LastAddedRow(item: ScannedItem, onPlusOne: () -> Unit, onOtherDate: 
                     Text(stringResource(R.string.scan_other_date), style = AppType.Label12.bold(), color = AppColors.Accent)
                 }
             }
-            val haptics = LocalHapticFeedback.current
-            val description = stringResource(R.string.scan_plus_one)
-            Surface(
-                onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onPlusOne()
-                },
-                shape = RoundedCornerShape(14.dp),
-                color = AppColors.AccentSoft,
-                border = BorderStroke(1.dp, AppColors.Accent.copy(alpha = 0.12f)),
-                modifier = Modifier.weight(1f).height(48.dp).semantics { contentDescription = description },
-            ) {
-                Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Text("+1", style = AppType.Title17, color = AppColors.Accent)
-                }
-            }
+            // −1 takes back a unit added by mistake; a product never drops below one unit here.
+            UnitButton("−1", stringResource(R.string.scan_minus_one), onMinusOne, Modifier.weight(0.5f), enabled = item.quantity > 1)
+            UnitButton("+1", stringResource(R.string.scan_plus_one), onPlusOne, Modifier.weight(0.5f))
+        }
+    }
+}
+
+@Composable
+private fun UnitButton(label: String, description: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean = true) {
+    val haptics = LocalHapticFeedback.current
+    Surface(
+        onClick = {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
+        enabled = enabled,
+        shape = RoundedCornerShape(14.dp),
+        color = AppColors.AccentSoft,
+        border = BorderStroke(1.dp, AppColors.Accent.copy(alpha = 0.12f)),
+        modifier = modifier.height(48.dp).semantics { contentDescription = description },
+    ) {
+        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = AppType.Title17, color = AppColors.Accent.copy(alpha = if (enabled) 1f else 0.35f))
         }
     }
 }

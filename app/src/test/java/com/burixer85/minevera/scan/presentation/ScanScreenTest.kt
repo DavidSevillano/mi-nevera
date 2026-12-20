@@ -3,6 +3,7 @@ package com.burixer85.minevera.scan.presentation
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -55,6 +56,7 @@ class ScanScreenTest {
         state: ScanUiState,
         permissionGranted: Boolean = true,
         onPlusOne: () -> Unit = {},
+        onMinusOne: () -> Unit = {},
         onOtherDate: () -> Unit = {},
         onGoOnWithLastTime: () -> Unit = {},
         onStartOver: () -> Unit = {},
@@ -79,6 +81,7 @@ class ScanScreenTest {
                 onManualDate = {},
                 onManualEntry = { _, _, _ -> },
                 onPlusOne = onPlusOne,
+                onMinusOne = onMinusOne,
                 onOtherDate = onOtherDate,
                 onGoOnWithLastTime = onGoOnWithLastTime,
                 onStartOver = onStartOver,
@@ -233,6 +236,23 @@ class ScanScreenTest {
         compose.onNodeWithContentDescription("Sumar una unidad").performClick()
 
         assertEquals(1, plus)
+    }
+
+    @Test
+    fun `minus one button calls onMinusOne`() {
+        var minus = 0
+        show(ScanUiState(lastAdded = yogurt, sessionCount = 1), onMinusOne = { minus++ })
+
+        compose.onNodeWithContentDescription("Quitar una unidad").performClick()
+
+        assertEquals(1, minus)
+    }
+
+    @Test
+    fun `minus one is off when there is a single unit`() {
+        show(ScanUiState(lastAdded = yogurt.copy(quantity = 1), sessionCount = 1))
+
+        compose.onNodeWithContentDescription("Quitar una unidad").assertIsNotEnabled()
     }
 
     @Test

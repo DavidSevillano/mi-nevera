@@ -51,7 +51,7 @@ class ScanScreenLargeFontTest {
                 permissionGranted = true,
                 canAskPermission = true,
                 onRequestPermission = {}, onOpenSettings = {}, onClose = {}, onToggleTorch = {}, onManualName = {},
-                onManualDate = {}, onManualEntry = { _, _, _ -> }, onPlusOne = {}, onOtherDate = {},
+                onManualDate = {}, onManualEntry = { _, _, _ -> }, onPlusOne = {}, onMinusOne = {}, onOtherDate = {},
                 onGoOnWithLastTime = {}, onStartOver = {}, onCancelProduct = {}, onAcceptDetectedDate = {},
                 onKnownProductPicked = {}, onChangeLastDate = {}, onOwnProductPicked = {}, onCreateProduct = {},
                 imagePicker = { _, _, _, _, _ -> }, onPaused = {}, onFinish = {}, cameraContent = {},

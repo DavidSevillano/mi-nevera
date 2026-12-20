@@ -62,6 +62,27 @@ class ShoppingSessionStoreTest {
     }
 
     @Test
+    fun `decrement last takes one unit off the last item`() {
+        store.start()
+        store.add(scanned("Leche"))
+        store.add(scanned("Yogur", quantity = 3))
+
+        store.decrementLast()
+
+        assertEquals(listOf(1, 2), store.items.value.map { it.quantity })
+    }
+
+    @Test
+    fun `decrement last never leaves a product with no units`() {
+        store.start()
+        store.add(scanned("Leche"))
+
+        store.decrementLast()
+
+        assertEquals(listOf(1), store.items.value.map { it.quantity })
+    }
+
+    @Test
     fun `increment last on empty session does nothing`() {
         store.start()
 

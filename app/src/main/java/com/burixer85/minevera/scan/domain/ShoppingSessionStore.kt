@@ -55,6 +55,15 @@ class ShoppingSessionStore @Inject constructor(
         persist()
     }
 
+    /** Takes back a unit added by mistake; the product itself stays, with at least one unit. */
+    fun decrementLast() {
+        _items.update { items ->
+            if (items.isEmpty() || items.last().quantity <= 1) items
+            else items.dropLast(1) + items.last().let { it.copy(quantity = it.quantity - 1) }
+        }
+        persist()
+    }
+
     fun update(item: ScannedItem) {
         _items.update { items -> items.map { if (it.tempId == item.tempId) item else it } }
         persist()

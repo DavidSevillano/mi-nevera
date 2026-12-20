@@ -85,6 +85,7 @@
     <string name="scan_finish">Terminar (%d)</string>
     <string name="scan_in_this_shopping">Escaneados</string>
     <string name="scan_plus_one">Sumar una unidad</string>
+    <string name="scan_minus_one">Quitar una unidad</string>
     <string name="scan_other_date">Otra fecha</string>
     <plurals name="scan_left_title">
         <item quantity="one">Tienes %d producto sin guardar</item>
