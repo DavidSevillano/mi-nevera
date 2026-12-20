@@ -17,4 +17,7 @@ interface KnownProductDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(product: KnownProductEntity)
+
+    @Query("DELETE FROM known_products WHERE `key` = :key")
+    suspend fun delete(key: String)
 }

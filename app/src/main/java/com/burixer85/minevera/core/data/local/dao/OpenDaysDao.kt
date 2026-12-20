@@ -13,4 +13,7 @@ interface OpenDaysDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entry: OpenDaysEntity)
+
+    @Query("DELETE FROM open_days WHERE `key` = :key")
+    suspend fun delete(key: String)
 }

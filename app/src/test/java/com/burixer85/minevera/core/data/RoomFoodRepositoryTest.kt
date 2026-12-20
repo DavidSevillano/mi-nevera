@@ -246,6 +246,40 @@ class RoomFoodRepositoryTest {
         assertEquals(StorageLocation.PANTRY, repo.observeKnownProducts().first().single().location)
     }
 
+    @Test
+    fun `a name changed later is kept in my products`() = runTest {
+        repo.saveShopping(listOf(yogurt(1)))
+        val item = repo.observeItems().first().single()
+
+        repo.update(item.copy(name = "Yogur natural"))
+
+        assertEquals(listOf("Yogur natural"), repo.observeKnownProducts().first().map { it.name })
+    }
+
+    @Test
+    fun `a product typed by hand and renamed is found only by its new name`() = runTest {
+        repo.saveShopping(listOf(yogurt(1, barcode = null, name = "Tomate frito")))
+        val item = repo.observeItems().first().single()
+
+        repo.update(item.copy(name = "Tomate casero"))
+        repo.saveShopping(listOf(yogurt(1, barcode = null, name = "Tomate casero", date = jan12.plusDays(3))))
+
+        assertEquals(listOf("Tomate casero"), repo.observeKnownProducts().first().map { it.name })
+    }
+
+    @Test
+    fun `a product typed by hand and renamed keeps how long it lasts opened`() = runTest {
+        repo.saveShopping(listOf(yogurt(1, barcode = null, name = "Tomate frito")))
+        val sauce = repo.observeItems().first().single()
+        repo.open(sauce.id, 10)
+
+        repo.update(repo.observeItems().first().single().copy(name = "Tomate casero"))
+        repo.saveShopping(listOf(yogurt(1, barcode = null, name = "Tomate casero")))
+
+        val newSauce = repo.observeItems().first().first { it.openedAt == null }
+        assertEquals(10, repo.openDays(newSauce.id))
+    }
+
     private val steaks = com.burixer85.minevera.core.domain.model.KnownProduct(
         barcode = null, name = "Filetes de ternera", brand = null, imageUrl = null, packageSize = null, emoji = "🥩",
         location = StorageLocation.FRIDGE, usualDays = 3,

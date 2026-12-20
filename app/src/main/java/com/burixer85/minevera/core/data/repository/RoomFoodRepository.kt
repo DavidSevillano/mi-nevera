@@ -62,11 +62,23 @@ class RoomFoodRepository @Inject constructor(
     }
 
     override suspend fun update(item: FoodItem) {
-        val stored = items.get(item.id) ?: return
-        changeLocally(item.toEntity().copy(syncId = stored.syncId, version = stored.version))
-        // The picture and place chosen for the product are the ones it gets the next time it is scanned or picked.
-        known.get(knownProductKey(item.barcode, item.name))?.let {
-            known.upsert(it.copy(imageUrl = item.imageUrl, emoji = item.emoji, location = item.location))
+        db.withTransaction {
+            val stored = items.get(item.id) ?: return@withTransaction
+            changeLocally(item.toEntity().copy(syncId = stored.syncId, version = stored.version))
+            // The name, picture and place chosen for the product are the ones it gets the next time it is scanned or
+            // picked. A product typed by hand is known by its name, so a new name moves it, with its opened days.
+            val oldKey = knownProductKey(stored.barcode, stored.name)
+            val newKey = knownProductKey(item.barcode, item.name)
+            known.get(oldKey)?.let {
+                if (newKey != oldKey) known.delete(oldKey)
+                known.upsert(
+                    it.copy(key = newKey, name = item.name.trim(), imageUrl = item.imageUrl, emoji = item.emoji, location = item.location),
+                )
+            }
+            if (newKey != oldKey) openDays.get(oldKey)?.let { days ->
+                openDays.delete(oldKey)
+                openDays.upsert(OpenDaysEntity(newKey, days))
+            }
         }
     }
 
